@@ -40,17 +40,43 @@ static void timerLabel(char *text){
 static void openNews(void){
  welcomeChecked=true;
  FILE *f=fopen(SEEN,"rb");
- if(f){char v[6]={0};size_t n=fread(v,1,5,f);fclose(f);if(n==5&&!strcmp(v,"1.5.0"))return;}
+ if(f){char v[6]={0};size_t n=fread(v,1,5,f);fclose(f);if(n==5&&!strcmp(v,"1.6.0"))return;}
  panel=NEWS;
 }
 static char linkedId[23];
+typedef struct {u32 day,ms;} ListenDay;
+static ListenDay days[7];
+#define STATS "sdmc:/3ds/NewSpotify3DS/listen.bin"
+static void countMusic(bool finish){
+ static unsigned long long last;
+ static u32 pending;
+ unsigned long long now=osGetTime();
+ if(!last){
+  FILE *f=fopen(STATS,"rb");
+  if(f){if(fread(days,sizeof days,1,f)!=1)memset(days,0,sizeof days);fclose(f);}
+ }
+ u32 day=now/86400000;
+ ListenDay *d=&days[day%7];
+ if(d->day!=day||d->ms>86400000)*d=(ListenDay){day,0};
+ if(last&&mpActive&&!mpPaused&&now-last<1500){d->ms+=now-last;pending+=now-last;}
+ last=now;
+ if(pending&&(finish||pending>=60000||mpPaused||!mpActive)){
+  FILE *f=fopen(STATS,"wb");
+  if(f){fwrite(days,sizeof days,1,f);fclose(f);}
+  pending=0;
+ }
+}
 static void showText(u8 *t,u32 ms){
  int current=currentLine(ms);
  if(!lineCount){label(t,19,123,"Nessun file LRC per questo brano",GRAY,0,390);return;}
  for(int j=-2;j<=2;j++){
   int i=current+j;
   if(i>=0&&i<lineCount){
-   const char *line=lyrics[i].words;
+   char line[112],word[112];timedWords(lyrics[i].words,ms,line,word);
+   if(!j&&*word){
+    rawLabel(t,15,120,line,WHITE,0,394);
+    rawLabel(t,15,139,word,GREEN,1,394);continue;
+   }
    if(!j&&strlen(line)>39){
     size_t cut=39;
     while(cut>20&&line[cut]!=' ')cut--;
@@ -59,7 +85,7 @@ static void showText(u8 *t,u32 ms){
     char half[41];memcpy(half,line,cut);half[cut]=0;
     rawLabel(t,15,110,half,GREEN,1,394);
     rawLabel(t,15,130,line+cut,GREEN,1,394);
-   }else rawLabel(t,15,120+j*33,line,j?GRAY:GREEN,!j,394);
+   }else rawLabel(t,15,120+j*37,line,j?GRAY:GREEN,!j,394);
   }
  }
 }
@@ -83,6 +109,12 @@ static void musicDraw(u8 *t,u8 *b){
   }
   if(mpPaused)label(t,150,184,"In pausa",WHITE,0,295);
  }else if(mpActive&&lineCount&&options[1])showText(t,mpTime);
+ else if(mpActive&&artReady){
+  for(int y=0;y<112;y++)for(int x=0;x<112;x++){
+   u8 *q=localArt+3*(y*112+x);
+   rect(t,144+x,78+y,1,1,(q[0]<<16)|(q[1]<<8)|q[2]);
+  }
+ }
  else label(t,18,112,*mpStatus?mpStatus:mpPaused?"In pausa":mpActive?"Riproduzione locale":"A   Riproduci",GRAY,1,392);
  if(mpActive&&mpLength){
   u32 progressPx=mpTime<mpLength?(unsigned long long)mpTime*360/mpLength:360;
@@ -108,7 +140,7 @@ static void extraDraw(void){
  backdrop(t,itemCount&&cards[indexOnPage].art?cards[indexOnPage].pixels:NULL);
  rect(b,0,0,320,240,INK);statusBar(t);
  if(panel==LOCAL){musicDraw(t,b);flushUI();return;}
- label(t,16,11,"NewSpotify 3DS   /   1.5.0",GREEN,1,290);
+ label(t,16,11,"NewSpotify 3DS   /   1.6.0",GREEN,1,290);
  label(t,16,46,itemCount?cards[indexOnPage].title:"Spotify",WHITE,1,392);
  if(panel==VOICE){
   label(t,16,92,english?"English / Vosk":"Italiano / Vosk",GREEN,1,390);
@@ -130,7 +162,11 @@ static void extraDraw(void){
   snprintf(names[4],48,"%s %s",tr("Riprendi"),stamp);
   snprintf(names[5],48,"%s",tr("Indietro"));
   for(int j=0;j<6;j++)box(b,6+156*(j%2),10+55*(j/2),151,49,names[j],j==focus);
-  label(b,10,188,"L/R   Mix di destinazione",GRAY,0,312);
+  u32 day=osGetTime()/86400000,week=0;
+  for(int j=0;j<7;j++)if(day-days[j].day<7&&days[j].ms<=86400000)week+=days[j].ms;
+  char stats[64];snprintf(stats,sizeof stats,english?"Today %lu min   7d %lu min":"Oggi %lu min   7g %lu min",(unsigned long)days[day%7].ms/60000,(unsigned long)week/60000);
+  label(b,10,180,stats,GREEN,0,312);
+  label(b,10,209,offline?"L/R   Mix":"L/R Mix   X Cover (hash online)",GRAY,0,316);
  }else if(panel==ARRANGE){
   label(t,16,104,"Home   /   Ordine",GREEN,1,389);
   label(t,16,138,"Sinistra e destra per spostare",GRAY,0,390);
@@ -138,15 +174,19 @@ static void extraDraw(void){
   for(int j=0;j<6;j++)box(b,8,6+j*33,304,30,shelfNames[order[j]],j==focus);
   label(b,12,212,"B   Indietro",GRAY,0,308);
  }else if(panel==NEWS){
-  label(t,16,92,"Novita   /   1.5.0",GREEN,1,390);
+  label(t,16,92,"Novita   /   1.6.0",GREEN,1,390);
   label(t,16,130,"MP3   SELECT   Mix",WHITE,1,390);
   label(t,16,164,"R   RGB   /   Y   Colore",GRAY,0,390);
   label(b,14,18,"Cerca > Mic",WHITE,1,310);
-  label(b,14,57,"Playlist MP3 e ripresa",WHITE,0,310);
-  label(b,14,94,"Copertine a tutto schermo",GREEN,0,310);
+  label(b,14,57,"MP3 EQ 5   /   LRC Karaoke",WHITE,0,310);
+  label(b,14,94,"Mix   /   Stats + Cover",GREEN,0,310);
   label(b,14,131,"Impostazioni per categoria",WHITE,0,310);
   box(b,10,181,300,46,"A   Continua",true);
  }else if(panel==MORE_OPTIONS){
+  rect(t,16,43,366,46,inks[4]);
+  rect(t,22,49,34,34,accents[4]);
+  rawLabel(t,69,46,"NewSpotify 3DS",customText,0,358);
+  rawLabel(t,69,66,"MP3    /    Spotify Connect",customMuted,0,358);
   char colorInfo[60];snprintf(colorInfo,sizeof colorInfo,"Y  %s     X  Reset",tr(colors[colorPart]));
   label(t,16,100,colorInfo,GREEN,1,380);
   label(t,16,135,"MP3 chiuso: consuma batteria",WHITE,0,390);
@@ -192,9 +232,9 @@ static void extraDraw(void){
  }else if(panel==EQ){
   label(t,16,112,(const char*[]){"Flat","Bass Boost","Rock","Pop","Jazz","Custom"}[currentPreset()],GREEN,1,380);
   label(t,16,148,"L / R   Preset",WHITE,0,380);
-  for(int i=0;i<3;i++){
-   char line[48];snprintf(line,sizeof line,"%s     %+d dB",tr((const char*[]){"Bassi","Medi","Alti"}[i]),3*(bands[i]-2));
-   box(b,6,9+i*52,46,46,"-",false);box(b,56,9+i*52,208,46,line,i==focus);box(b,268,9+i*52,46,46,"+",false);
+  for(int i=0;i<5;i++){
+   char line[48];snprintf(line,sizeof line,"%s     %+d dB",tr((const char*[]){"<100 Hz","100-400 Hz","400-1600 Hz","1.6-6.4 kHz",">6.4 kHz"}[i]),3*(bands[bandOrder[i]]-2));
+   box(b,6,5+i*32,46,30,"-",false);box(b,56,5+i*32,208,30,line,i==focus);box(b,268,5+i*32,46,30,"+",false);
   }
   box(b,6,170,148,36,"A   Reset",false);box(b,160,170,154,36,"R   Preset",true);
  }else if(panel==CHOOSE){
@@ -277,6 +317,15 @@ static void extraInput(u32 k){
  if(panel==LOCAL&&(k&KEY_SELECT)){panel=MIXMENU;focus=0;mpStatus[0]=0;return;}
  if(panel==MIXMENU){
   if(k&(KEY_B|KEY_SELECT)){panel=LOCAL;focus=0;return;}
+  if((k&KEY_X)&&!offline&&fileCount){
+   char audioPath[300],artPath[300];snprintf(audioPath,sizeof audioPath,MUSIC "%s",files[cursor]);
+   strcpy(artPath,audioPath);strcpy(artPath+strlen(artPath)-3,"rgb");
+   localLyrics(audioPath,artPath,true);
+   FILE *f=fopen(artPath,"rb");bool ok=false;
+   if(f){ok=!fseek(f,0,SEEK_END)&&ftell(f)==sizeof localArt;fclose(f);}
+   if(cursor==currentFile)artReady=readArt(artPath);
+   strcpy(mpStatus,ok?"Cover SD OK":"Cover N/D");return;
+  }
   if(k&KEY_L)editList=editList==1?3:editList-1;
   else if(k&KEY_R)editList=editList%3+1;
   else if(k&KEY_UP)focus=(focus+4)%6;
@@ -343,7 +392,7 @@ static void extraInput(u32 k){
  }
  if(panel==NEWS){
   if((k&(KEY_A|KEY_B))||(tap&&y>=181)){
-   FILE *f=fopen(SEEN,"wb");if(f){fwrite("1.5.0",1,5,f);fclose(f);}
+   FILE *f=fopen(SEEN,"wb");if(f){fwrite("1.6.0",1,5,f);fclose(f);}
    panel=BASIC;focus=0;
   }
   return;
@@ -413,15 +462,15 @@ static void extraInput(u32 k){
   if((k&(KEY_L|KEY_R))||(tap&&y>=170&&x>=160)){
    int preset=currentPreset();
    preset=preset==5?0:(preset+(k&KEY_L?4:1))%5;
-   memcpy(bands,presets[preset],3);resetEQ();writeOptions();return;
+   memcpy(bands,presets[preset],sizeof bands);resetEQ();writeOptions();return;
   }
-  if(k&KEY_UP)focus=(focus+2)%3;
-  else if(k&KEY_DOWN)focus=(focus+1)%3;
+  if(k&KEY_UP)focus=(focus+4)%5;
+  else if(k&KEY_DOWN)focus=(focus+1)%5;
   else{
-   if(tap&&y>=9&&y<165)focus=(y-9)/52;
-   if((k&KEY_A)||(tap&&y>=170))memset(bands,2,3);
-   else if(((k&KEY_LEFT)||(tap&&x<52))&&bands[focus])bands[focus]--;
-   else if(((k&KEY_RIGHT)||(tap&&x>=268))&&bands[focus]<4)bands[focus]++;
+   if(tap&&y>=5&&y<165)focus=(y-5)/32;
+   if((k&KEY_A)||(tap&&y>=170))memset(bands,2,sizeof bands);
+   else if(((k&KEY_LEFT)||(tap&&x<52))&&bands[bandOrder[focus]])bands[bandOrder[focus]]--;
+   else if(((k&KEY_RIGHT)||(tap&&x>=268))&&bands[bandOrder[focus]]<4)bands[bandOrder[focus]]++;
    resetEQ();writeOptions();
   }
   return;

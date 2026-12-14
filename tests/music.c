@@ -24,15 +24,19 @@ static void ndspChnWaveBufAdd(int id,ndspWaveBuf *buf){
 }
 #include "../source/mp3.h"
 int main(void){
- for(int i=0;i<5;i++){memcpy(bands,presets[i],3);assert(currentPreset()==i);}
- memset(bands,2,3);
+ char plain[112],active[112];
+ timedWords("<00:00.00>One <00:01.20>Two",1200,plain,active);
+ assert(!strcmp(plain,"One Two")&&!strcmp(active,"Two"));
+ timedWords("Classic",1000,plain,active);assert(!*active&&!strcmp(plain,"Classic"));
+ for(int i=0;i<5;i++){memcpy(bands,presets[i],sizeof bands);assert(currentPreset()==i);}
+ memset(bands,2,sizeof bands);
  s16 peakTest[]={0,-32768,16384,0};measureAudio(peakTest,2,2,0);
  assert(peaks[0][0]==128&&peaks[0][16]==64);
  int16_t probe[]={24000,-24000};
  equalize(probe,1,2,44100);assert(probe[0]==24000&&probe[1]==-24000);
- memset(bands,4,3);equalize(probe,1,2,44100);
+ memset(bands,4,sizeof bands);equalize(probe,1,2,44100);
  assert(probe[0]==32767&&probe[1]==-32768);
- memset(bands,2,3);resetEQ();
+ memset(bands,2,sizeof bands);resetEQ();
  FILE *f=fopen(MUSIC "test.lrc","wb");assert(f);
  fputs("[offset:50]\n[00:00.15][00:00.650]Sample\n[00:00.4]Middle\n",f);fclose(f);
  scanMusic();assert(fileCount==1);

@@ -115,7 +115,14 @@ static void mpStop(void){
  memset(buffers,0,sizeof buffers);memset(levels,0,sizeof levels);
 }
 #ifdef NS_DEVICE
-static void localLyrics(const char *audioPath,const char *path){
+static u8 localArt[112*112*3];
+static bool artReady;
+static bool readArt(const char *path){
+ FILE *f=fopen(path,"rb");if(!f)return false;
+ bool ok=fread(localArt,1,sizeof localArt,f)==sizeof localArt&&fgetc(f)==EOF;
+ fclose(f);return ok;
+}
+static void localLyrics(const char *audioPath,const char *path,bool cover){
  static u8 head[65536];
  FILE *f=fopen(path,"rb");if(f){fclose(f);return;}
  f=fopen(audioPath,"rb");if(!f)return;
@@ -123,12 +130,15 @@ static void localLyrics(const char *audioPath,const char *path){
  u8 digest[32];char key[65];
  if(!n||mbedtls_md(mbedtls_md_info_from_type(MBEDTLS_MD_SHA256),head,n,digest))return;
  for(int i=0;i<32;i++)snprintf(key+i*2,3,"%02x",digest[i]);
- waitUI("Download LRC...");
+ waitUI(cover?"Download cover...":"Download LRC...");
+ if(cover){if(postPair(BASE "cover",key)!=200||received!=sizeof localArt)return;}
+ else
  if(postPair(BASE "lyrics",key)!=200||!received||received>65536||memchr(reply,0,received))return;
  char tmp[310];snprintf(tmp,sizeof tmp,"%s.part",path);
  f=fopen(tmp,"wb");if(!f)return;
  bool ok=fwrite(reply,1,received,f)==received;
  if(fclose(f)||!ok){remove(tmp);return;}
+ if(cover){if(rename(tmp,path))remove(tmp);return;}
  readLrc(tmp);
  if(!lineCount||rename(tmp,path))remove(tmp);
 }
@@ -152,7 +162,8 @@ static void playFrom(int id,u32 start){
   mpLength=decoder.totalPCMFrameCount*1000ULL/decoder.sampleRate;
  char words[300];strcpy(words,path);strcpy(words+strlen(words)-3,"lrc");readLrc(words);
 #ifdef NS_DEVICE
- if(!offline&&fetchLrc&&options[1]&&!lineCount)localLyrics(path,words);
+ if(!offline&&fetchLrc&&options[1]&&!lineCount)localLyrics(path,words,false);
+ strcpy(words+strlen(words)-3,"rgb");artReady=readArt(words);
 #endif
  resetEQ();decoded=producer=0;currentFile=id;mpActive=true;mpStatus[0]=0;
  if(start&&start<86400000&&(!mpLength||start<mpLength)){

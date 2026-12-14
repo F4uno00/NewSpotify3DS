@@ -121,6 +121,7 @@ int main(void){
  unsigned long long repeatAt=0;
  int padLatch=0;
  while(aptMainLoop()){
+  countMusic(false);
   hidScanInput();
   unsigned hour=(osGetTime()/3600000)%24;
   night=autoNight&&(hour>=21||hour<7);
@@ -215,7 +216,7 @@ int main(void){
    if(unlocked&&!welcomeChecked)openNews();
    if(unlocked&&!updateChecked&&options[2])checkRelease(message);
    if(!demo){
-    if(k||(slideDirection&&panel==BASIC)||frame++%(panel==LOCAL&&mpActive&&!mpPaused&&visual&&!lowPower()?3:dragging?2:lowPower()?30:marqueeActive&&panel==BASIC?3:running?5:10)==0){if(panel==BASIC)onlineDraw();else extraDraw();}
+    if(k||(slideDirection&&panel==BASIC)||frame++%(panel==LOCAL&&mpActive&&!mpPaused&&visual&&!lowPower()?3:dragging?2:lowPower()?45:marqueeActive&&panel==BASIC?3:running?5:10)==0){if(panel==BASIC)onlineDraw();else extraDraw();}
     gspWaitForVBlank();continue;
    }
    k=0;
@@ -234,14 +235,14 @@ int main(void){
   if(!demo){onlineDraw();continue;}
   if(R_FAILED(error)){
    consoleInit(GFX_TOP,NULL);
-   printf("NewSpotify3DS 1.5.0\nAudio DSP non disponibile: %08lX\nSTART: esci\n",(unsigned long)error);
+   printf("NewSpotify3DS 1.6.0\nAudio DSP non disponibile: %08lX\nSTART: esci\n",(unsigned long)error);
    while(aptMainLoop()){hidScanInput();if(hidKeysDown()&KEY_START)break;gspWaitForVBlank();}
    break;
   }
   if(k||frame++%(lowPower()?12:4)==0)draw();
   gspWaitForVBlank();
  }
- eraseVoice();checkpoint();
+ countMusic(true);eraseVoice();checkpoint();
  if(heldAwake)aptSetSleepAllowed(true);
  discardUpdate();mpStop();
  if(samples)linearFree(samples);

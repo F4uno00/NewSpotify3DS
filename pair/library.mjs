@@ -135,8 +135,16 @@ export function library(dir,request){
      const heard=new Set(all.map(x=>x.track.id));
      const cut=Math.floor(Date.now()/day)%Math.max(saved.length,1);
      const rotated=saved.slice(cut).concat(saved.slice(0,cut));
+     // Alternate artists among unplayed saves before returning to recent songs.
+     const first=[],rest=[],artists=new Set();
+     for(const x of rotated){
+      if(heard.has(x.track.id))continue;
+      const key=x.track.artists?.[0]?.id||x.track.id;
+      (artists.has(key)?rest:first).push(x);
+      artists.add(key);
+     }
      const unique=new Map();
-     for(const x of [...rotated.filter(x=>!heard.has(x.track.id)),...rotated,...all.slice().reverse()])
+     for(const x of [...first,...rest,...rotated,...all.slice().reverse()])
       if(!unique.has(x.track.id))unique.set(x.track.id,x);
      all=[...unique.values()];
     }
@@ -194,7 +202,7 @@ export function library(dir,request){
     more=!!p.next;
    }else if(cmd==='discography'&&idOK(arg)){
     const p=await api('artists/'+arg+'/albums?include_groups=album,single&'+params);
-    rows=p.items.map(x=>({type:'album',id:x.id,title:x.name,subtitle:x.release_date,images:x.images}));
+    rows=p.items.map(x=>({type:'album',id:x.id,title:x.name,subtitle:[x.release_date?.slice(0,4),x.album_type,x.total_tracks&&x.total_tracks+' tracks'].filter(Boolean).join(' / '),images:x.images}));
     more=!!p.next;
    }else if(cmd==='profile'){
     const p=await api('me');

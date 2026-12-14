@@ -62,10 +62,10 @@ static int padDirection(int x,int y){
  return 0;
 }
 typedef struct {int v,off,total;char arg[64];size_t size;unsigned long long until;char bytes[122880];} Page;
-static Page cache[5];
+static Page cache[4];
 static int slot;
 static void storePage(int v,int off,const char *arg,const char *data,size_t size,int total){
- Page *p=&cache[slot];slot=(slot+1)%5;
+ Page *p=&cache[slot];slot=(slot+1)%4;
  p->v=v;p->off=off;p->total=total;strcpy(p->arg,arg);p->size=size;p->until=osGetTime()+45000;
  memcpy(p->bytes,data,size);
 }
@@ -116,12 +116,23 @@ static void rememberQuery(void){
  memmove(personal.recent+1,personal.recent,64*i);
  strcpy(personal.recent[0],term);savePersonal();
 }
+static u8 portrait[112*112*3];
+static bool portraitReady;
+static void customCover(Card *c){
+ if(strlen(c->id)!=22||strspn(c->id,"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789")!=22)return;
+ char path[96];snprintf(path,sizeof path,"sdmc:/3ds/NewSpotify3DS/covers/%s.rgb",c->id);
+ FILE *f=fopen(path,"rb");if(!f)return;
+ if(!fseek(f,0,SEEK_END)&&ftell(f)==sizeof c->pixels){
+  rewind(f);c->art=fread(c->pixels,sizeof c->pixels,1,f)==1;
+ }
+ fclose(f);
+}
 static void openPins(void){
  memset(cards,0,sizeof cards);view=PINS;itemCount=indexOnPage=offsetPage=0;
  more=showLink=fullPlayer=false;message[0]=0;
  for(int i=0;i<3;i++)if(*personal.pins[i].id){
   Card *c=&cards[itemCount++];strcpy(c->id,personal.pins[i].id);
-  strcpy(c->title,personal.pins[i].title);strcpy(c->artist,"Playlist");
+  strcpy(c->title,personal.pins[i].title);strcpy(c->artist,"Playlist");customCover(c);
  }
  shelfTotal=itemCount;
 }
@@ -172,7 +183,7 @@ static bool loadView(int v,int off){
  const char *arg=searchView(v)?term:v==ARTIST?artistId:(v==TRACKS||v==ALBUM)?playlist:"";
  bool eligible=unlocked&&v!=NOW&&v!=QUEUE&&v!=DEVICES&&v!=PROFILE;
  bool hit=false;int total=0;
- if(eligible)for(int j=0;j<5;j++){
+ if(eligible)for(int j=0;j<4;j++){
   Page *p=&cache[j];
   if(p->until>osGetTime()&&p->v==v&&p->off==off&&!strcmp(p->arg,arg)){
    total=p->total;received=p->size;memcpy(reply,p->bytes,received);message[0]=0;hit=true;break;
@@ -209,6 +220,7 @@ static bool loadView(int v,int off){
  memset(cards,0,sizeof cards);
  memcpy(cards,reply+4,n*sizeof(Card));
  for(unsigned i=0;i<n;i++){cards[i].id[22]=cards[i].title[48]=cards[i].artist[47]=0;}
+ if(v==PLAYLISTS||v==MIXES)for(unsigned i=0;i<n;i++)customCover(&cards[i]);
  more=reply[3]!=0;itemCount=n;indexOnPage=0;offsetPage=off;
  if(v==PLAYLISTS||v==ALBUMS)homePage=off;
  if(v==ALBUM&&hasAlbumArt)for(unsigned j=0;j<n;j++){cards[j].art=1;memcpy(cards[j].pixels,albumArt,sizeof albumArt);}
@@ -330,6 +342,7 @@ static void activate(void){
   if(c->modules[0])remoteControl("transfer",(char*)c->modules);
   else strcpy(message,"Dispositivo non controllabile");
  }else if(view==ARTISTS&&c->id[0]){
+  portraitReady=c->art;if(portraitReady)memcpy(portrait,c->pixels,sizeof portrait);
   artistOrigin=offsetPage;strcpy(artistId,c->id);strcpy(artistName,c->title);
   loadView(ARTIST,0);
  }else if(collection(view)&&c->id[0]){
@@ -563,7 +576,7 @@ static void onlineDraw(void){
   if(newer)label(t,12,215,versionNote,GREEN,0,390);
 #endif
   label(b,16,49,statusLine,WHITE,0,316);
-  label(b,16,82,token[0]?"Passaggio alla versione 1.5.0":"1   Scansiona il QR e inserisci il codice",GRAY,0,315);
+  label(b,16,82,token[0]?"Passaggio alla versione 1.6.0":"1   Scansiona il QR e inserisci il codice",GRAY,0,315);
   label(b,16,105,token[0]?"X   Autorizza i nuovi permessi":"2   Autorizza sul telefono, poi premi Y",GRAY,0,315);
   box(b,10,140,156,43,ticket[0]?"Y   Ho autorizzato":"A   Connetti",true);
   box(b,170,140,140,43,"B   MP3 offline",false);
@@ -574,7 +587,7 @@ static void onlineDraw(void){
  backdrop(t,itemCount&&c->art?c->pixels:NULL);
  for(int i=0;i<4;i++){int h=(int[]){5,10,7,4}[i];rect(t,16+5*i,22-h,3,2*h,GREEN);}
  label(t,43,12,"Spotify",GREEN,1,132);
- label(t,127,14,"1.5.0",GRAY,0,207);statusBar(t);
+ label(t,127,14,"1.6.0",GRAY,0,207);statusBar(t);
  if(showLink&&itemCount&&c->qr){
   rect(t,104,35,192,192,WHITE);
   for(int j=0;j<41;j++)for(int i=0;i<41;i++)if(c->modules[j*41+i])rect(t,118+i*4,49+j*4,4,4,0);
@@ -593,9 +606,9 @@ static void onlineDraw(void){
    lift=(phase>12?24-phase:phase)/2;
   }
   rect(t,12,41-lift,140,140,0x1b3831);
-  if(itemCount&&c->art){
+  if((view==ARTIST&&portraitReady)||(itemCount&&c->art)){
    for(int x=0;x<140;x++)for(int y=0;y<140;y++){
-    u8 *src=c->pixels+((y*4/5)*112+x*4/5)*3;
+    u8 *src=(view==ARTIST&&portraitReady?portrait:c->pixels)+((y*4/5)*112+x*4/5)*3;
     rect(t,x+12,y+41-lift,1,1,(src[0]<<16)|(src[1]<<8)|src[2]);
    }
   }else label(t,34,100,"Spotify",GREEN,1,125);
@@ -699,11 +712,11 @@ static void onlineDraw(void){
   else{
    if(captured!=slideStart){memcpy(next,previous,sizeof next);captured=slideStart;}
    int rest=115-(int)elapsed;
-   int shift=46*rest*rest/(115*115);
+   int shift=46*rest*rest*(345-2*rest)/(115*115*115);
    for(int x=0;x<313;x++)blendColumn(b+720*x+120,next+720*x+120,shift,slideDirection);
   }
  }
- if(!resetSlide&&!lowPower()&&last>=0&&last!=view){
+ if(motion&&!resetSlide&&!lowPower()&&last>=0&&last!=view){
   memcpy(next,b,sizeof next);
   for(int x=140;x<320;x+=(320-x)/2+4){
    memcpy(b,previous+x*720,(320-x)*720);
@@ -715,7 +728,8 @@ static void onlineDraw(void){
   }
   memcpy(b,next,sizeof next);
  }
- if(!lowPower())memcpy(previous,b,sizeof previous);last=view;resetSlide=lowPower();
+ if(!lowPower()&&motion)memcpy(previous,b,sizeof previous);
+ last=view;resetSlide=lowPower();
 #endif
  flushUI();
 }
