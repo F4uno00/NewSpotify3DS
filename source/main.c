@@ -104,6 +104,7 @@ int main(void){
   }
   gspWaitForVBlank();
  }
+ srand((unsigned)osGetTime());
  prefsLoad();
  loadPrefs();
  bool bootSkipped=offline;

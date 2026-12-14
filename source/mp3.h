@@ -30,13 +30,14 @@ static int localList,editList=1,localRepeat;
 static bool localShuffle;
 static char resumeName[256];
 static u32 resumeMs,lastSaved;
-static const char *listPath[]={"",MUSIC "Mix1.m3u",MUSIC "Mix2.m3u",MUSIC "Mix3.m3u"};
+static const char *listPath[]={"",MUSIC "NewSpotify3DS-Mix1.m3u",MUSIC "NewSpotify3DS-Mix2.m3u",MUSIC "NewSpotify3DS-Mix3.m3u"};
 static void checkpoint(void){
  if(!mpActive||currentFile<0)return;
  strcpy(resumeName,files[currentFile]);lastSaved=resumeMs=mpTime;
- FILE *f=fopen(MUSIC ".resume","wb");
+ FILE *f=fopen(MUSIC ".newspotify3ds-resume","wb");
  if(f){
-  fwrite(resumeName,1,256,f);fwrite(&resumeMs,sizeof resumeMs,1,f);fclose(f);
+  bool ok=fwrite(resumeName,1,256,f)==256&&fwrite(&resumeMs,sizeof resumeMs,1,f)==1;
+  if(fclose(f)||!ok)strcpy(mpStatus,"SD non scrivibile");
  }else strcpy(mpStatus,"SD non scrivibile");
 }
 static int readMix(int which,char names[][256]){
@@ -65,9 +66,12 @@ static void toggleMix(void){
  if(fclose(f)||!ok)strcpy(mpStatus,"SD non scrivibile");
  else strcpy(mpStatus,add?"Aggiunto al mix":"Tolto dal mix");
 }
+static int randomOther(int id){
+ return fileCount>1?(id+1+rand()%(fileCount-1))%fileCount:id;
+}
 static int nextLocal(int id){
  if(localRepeat==1)return id;
- if(localShuffle&&fileCount>1)return (id+1+rand()%(fileCount-1))%fileCount;
+ if(localShuffle&&fileCount>1)return randomOther(id);
  if(id+1<fileCount)return id+1;
  return localRepeat==2?0:-1;
 }
@@ -84,7 +88,7 @@ static void scanMusic(void){
   if(!fileCount)strcpy(mpStatus,"Mix vuoto");
   return;
  }
- FILE *bookmark=fopen(MUSIC ".resume","rb");
+ FILE *bookmark=fopen(MUSIC ".newspotify3ds-resume","rb");
  if(bookmark){
   if(fread(resumeName,1,256,bookmark)!=256||fread(&resumeMs,sizeof resumeMs,1,bookmark)!=1)resumeMs=0;
   resumeName[255]=0;fclose(bookmark);

@@ -384,7 +384,7 @@ static void extraInput(u32 k){
   else if(k&KEY_LEFT)cursor=cursor>=4?cursor-4:0;
   else if(k&KEY_RIGHT)cursor=cursor+4<fileCount?cursor+4:fileCount-1;
   else if((k&KEY_ZL)||(tap&&y>=195&&x<90))mpPlay((mpActive?currentFile:cursor)-1);
-  else if((k&KEY_ZR)||(tap&&y>=195&&x>228))mpPlay((mpActive?currentFile:cursor)+1);
+  else if((k&KEY_ZR)||(tap&&y>=195&&x>228))mpPlay(localShuffle?randomOther(mpActive?currentFile:cursor):(mpActive?currentFile:cursor)+1);
   else if((k&KEY_A)||(tap&&y>=195))mpToggle();
   else if(tap&&y>=36&&y<188){int id=cursor/4*4+(y-36)/38;if(id<fileCount)mpPlay(id);}
   return;

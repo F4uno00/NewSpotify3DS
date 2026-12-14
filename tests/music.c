@@ -36,6 +36,7 @@ int main(void){
  FILE *f=fopen(MUSIC "test.lrc","wb");assert(f);
  fputs("[offset:50]\n[00:00.15][00:00.650]Sample\n[00:00.4]Middle\n",f);fclose(f);
  scanMusic();assert(fileCount==1);
+ fileCount=3;localShuffle=true;for(int i=0;i<32;i++)assert(nextLocal(1)!=1);localShuffle=false;fileCount=1;
  FILE *empty=fopen(listPath[1],"wb");assert(empty);fclose(empty);
  toggleMix();localList=1;scanMusic();assert(fileCount==1);toggleMix();scanMusic();assert(!fileCount);
  localList=0;scanMusic();localRepeat=2;assert(nextLocal(0)==0);localRepeat=0;assert(nextLocal(0)==-1);
