@@ -6,7 +6,8 @@
 // UI code exchanges progress/cancellation with it and joins before freeing PCM.
 enum { LIVE_COUNT=12, LIVE_BYTES=9600 };
 static Thread receiver;
-static atomic_int cancelAudio,playedMs,filled;
+static atomic_int cancelAudio,playedMs,filled,workerDone;
+static bool playbackError;
 static ndspWaveBuf liveWave[LIVE_COUNT];
 static u8 *liveData;
 static int liveSlot,liveUsed,liveQueued,livePeak;
@@ -47,7 +48,7 @@ static size_t liveWrite(char *p,size_t width,size_t count,void *arg){
   if(n>left)n=left;
   memcpy(dst+liveUsed,p,n);liveUsed+=n;left-=n;p+=n;
   if(liveUsed==LIVE_BYTES){
-   for(int i=0;i<LIVE_BYTES/2;i++){
+   for(int i=0;i<LIVE_BYTES/2;i+=8){
     int level=abs((int)((s16*)dst)[i]);if(level>livePeak)livePeak=level;
    }
    *buf=(ndspWaveBuf){.data_vaddr=dst,.nsamples=LIVE_BYTES/4};
@@ -107,7 +108,7 @@ static void receiveMusic(void *unused){
    svcSleepThread(12000000);
   }
  }
- samplePosition();
+ samplePosition();workerDone=1;
 }
 static void releaseReceiver(void){
  if(!receiver)return;
@@ -123,7 +124,7 @@ static bool launchReceiver(void){
  liveData=linearAlloc(LIVE_COUNT*LIVE_BYTES);
  if(!liveData){strcpy(message,"Memoria audio insufficiente");return false;}
  liveStart=musicMs;playedMs=liveStart;
- cancelAudio=0;filled=0;liveSlot=liveUsed=liveQueued=livePeak=0;
+ workerDone=0;cancelAudio=0;filled=0;liveSlot=liveUsed=liveQueued=livePeak=0;
  memset(liveWave,0,sizeof liveWave);
  liveChannel();applyVolume();ndspChnSetPaused(2,true);
  snprintf(liveRequest,sizeof liveRequest,"%.43s%.22s:%lu",token,playingCard.id,(unsigned long)musicMs);
@@ -132,7 +133,7 @@ static bool launchReceiver(void){
   linearFree(liveData);liveData=NULL;memset(liveRequest,0,sizeof liveRequest);
   strcpy(message,"Thread audio non disponibile");return false;
  }
- musicPaused=false;retryAt=0;return true;
+ playbackError=false;musicPaused=false;retryAt=0;return true;
 }
 #define BOOKMARK "sdmc:/3ds/NewSpotify3DS/last-track.bin"
 typedef struct {u8 owner[32];char id[23];u32 position;} Bookmark;
@@ -297,14 +298,14 @@ static void musicTick(void){
   musicMs=playedMs;
   if(musicLength&&musicMs>musicLength)musicMs=musicLength;
   if(osGetTime()>=saveAt)saveMusic();
-  if(R_SUCCEEDED(threadJoin(receiver,0))){
+  if(workerDone){
    releaseReceiver();
    bool finished=audioStatus==200&&audioResult==CURLE_OK&&liveQueued>=4&&(!musicLength||musicMs+2200>=musicLength);
    if(finished){moveMusic(1,true);return;}
    if((!audioStatus||audioStatus==200||audioStatus==429||audioStatus>=500)&&retries<2){
     retryAt=osGetTime()+1500*(++retries);return;
    }
-   musicPaused=true;
+   playbackError=true;musicPaused=true;
    if(audioStatus==428||audioStatus==401)strcpy(message,"Rifai il login dal Profilo");
    else snprintf(message,sizeof message,"Audio HTTP %ld / TLS %d",audioStatus,(int)audioResult);
   }
@@ -328,6 +329,15 @@ static void musicBar(u8 *b){
  int fill=hasMusic&&musicLength?(int)(musicMs*306ULL/musicLength):0;
  rect(b,7,236,306,2,GRAY);if(fill)rect(b,7,236,fill,2,GREEN);
 }
+static void testTone(void){
+ if(!ready||receiver)return;
+ s16 *tone=linearAlloc(LIVE_BYTES);if(!tone)return;
+ for(int i=0;i<LIVE_BYTES/4;i++)tone[2*i]=tone[2*i+1]=(s16)(3000*sin(6.28318530718*440*i/24000));
+ ndspWaveBuf probe={.data_vaddr=tone,.nsamples=LIVE_BYTES/4,.looping=true};
+ liveChannel();DSP_FlushDataCache(tone,LIVE_BYTES);ndspChnWaveBufAdd(2,&probe);
+ for(int j=0;j<24;j++)gspWaitForVBlank();
+ ndspChnWaveBufClear(2);ndspChnReset(2);linearFree(tone);
+}
 static void musicScreen(void){
  u8 *t=gfxGetFramebuffer(GFX_TOP,GFX_LEFT,NULL,NULL),*b=gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,NULL,NULL);
  backdrop(t,playingCard.art?playingCard.pixels:NULL);rect(b,0,0,320,240,INK);
@@ -338,6 +348,13 @@ static void musicScreen(void){
    const u8 *q=playingCard.pixels+3*((y*112/144)*112+x*112/144);
    rect(t,12+x,52+y,1,1,(q[0]<<16)|(q[1]<<8)|q[2]);
   }
+  if(playbackError&&!receiver){
+   char stats[64];snprintf(stats,sizeof stats,"PCM %d KB  Peak %d",liveQueued*LIVE_BYTES/1024,livePeak);
+   rawLabel(t,168,174,stats,GRAY,0,397);
+  }else{
+   rect(t,168,177,204,3,0x354840);
+   if(musicLength)rect(t,168,177,(int)(musicMs*204ULL/musicLength),3,GREEN);
+  }
   movingTitle(t,168,74,playingCard.title,395);
   rawLabel(t,168,109,playingCard.artist,WHITE,0,395);
   label(t,168,151,musicPaused?"In pausa":retryAt?"Riconnessione...":filled<4?"Connessione...":"In ascolto",GREEN,0,396);
@@ -346,7 +363,7 @@ static void musicScreen(void){
  char left[16],right[16],vol[24],queue[22];clockText(left,musicMs);clockText(right,musicLength);
  snprintf(vol,sizeof vol,"Vol %d%%",musicVolume);snprintf(queue,sizeof queue,"Y  %s %d",english?"Queue":"Coda",drafts);
  box(b,5,4,92,32,"B Menu",false);
- box(b,101,4,109,32,queue,false);
+ box(b,101,4,109,32,playbackError?"Y Test":queue,false);
  box(b,214,4,101,32,"X Testi",showLyrics);
  rawLabel(b,12,43,left,WHITE,0,110);rawLabel(b,248,43,musicLength?right:"--:--",WHITE,0,319);
  progressBar(b,14,69,292,musicLength?(int)(musicMs*292ULL/musicLength):0);
@@ -379,6 +396,7 @@ static void musicInput(u32 k){
   }else if(y>=208){stopMusic(true);return;}
  }
  if(k&(KEY_B|KEY_L|KEY_R|KEY_SELECT)){expanded=false;if(k&KEY_SELECT){panel=TOOLS;focus=0;}}
+ else if((k&KEY_Y)&&playbackError)testTone();
  else if(k&KEY_Y){expanded=false;panel=PLAN;focus=0;}
  else if(k&KEY_X)showLyrics=!showLyrics;
  else if(k&KEY_A)toggleMusic();
