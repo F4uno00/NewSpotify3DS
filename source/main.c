@@ -101,12 +101,39 @@ int main(void){
  loadPrefs();
  readPersonal();
  unsigned frame=0;
+ bool touchingList=false,moved=false;
+ int anchor=0,downX=0,downY=0;
+ unsigned long long repeatAt=0;
  while(aptMainLoop()){
   hidScanInput();
   unsigned hour=(osGetTime()/3600000)%24;
   night=autoNight&&(hour>=21||hour<7);
   u32 k=hidKeysDown();
   if(k&KEY_START)break;
+  if(!demo&&unlocked&&panel==BASIC&&shelf(view)&&!recalling){
+   u32 held=hidKeysHeld();
+   if(k&(KEY_UP|KEY_DOWN))repeatAt=osGetTime()+420;
+   else if(!k&&(held&(KEY_UP|KEY_DOWN))&&osGetTime()>=repeatAt){
+    k=held&(KEY_UP|KEY_DOWN);repeatAt=osGetTime()+170;
+   }
+   if(held&KEY_TOUCH){
+    touchPosition p;hidTouchRead(&p);
+    if((k&KEY_TOUCH)&&p.py>=62&&p.py<200){
+     touchingList=true;moved=false;anchor=downY=p.py;downX=p.px;
+    }
+    if(touchingList){
+     k=0;int delta=anchor-(int)p.py;
+     if(abs(delta)>8)moved=true;
+     if(abs(delta)>=32){
+      scrollShelf(delta>0?1:-1,true);anchor=p.py;frame=0;
+     }
+    }
+   }else if(touchingList){
+    touchingList=false;
+    if(!moved&&!k)tapShelf(downX,downY);
+    frame=0;
+   }
+  }else touchingList=false;
   if(!demo&&unlocked&&panel==BASIC&&view==NOW&&!recalling&&!showLink){
    if(hidKeysHeld()&KEY_TOUCH){
     touchPosition p;hidTouchRead(&p);
@@ -135,7 +162,7 @@ int main(void){
     }
     if(unlocked&&!confirmLogout&&!recalling&&((k&KEY_SELECT)||menuTap)){panel=TOOLS;focus=0;showLink=false;}
     else if(k)onlineInput(k);
-    else if(options[3]&&!dragging)autoSync();
+    else if(options[3]&&!dragging&&!touchingList)autoSync();
    }
    if(!unlocked)panel=BASIC;
    if(unlocked&&!welcomeChecked)openNews();
@@ -160,7 +187,7 @@ int main(void){
   if(!demo){onlineDraw();continue;}
   if(R_FAILED(error)){
    consoleInit(GFX_TOP,NULL);
-   printf("NewSpotify3DS 1.1.0\nAudio DSP non disponibile: %08lX\nSTART: esci\n",(unsigned long)error);
+   printf("NewSpotify3DS 1.2.0\nAudio DSP non disponibile: %08lX\nSTART: esci\n",(unsigned long)error);
    while(aptMainLoop()){hidScanInput();if(hidKeysDown()&KEY_START)break;gspWaitForVBlank();}
    break;
   }

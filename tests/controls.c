@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <stdlib.h>
 #include <stdbool.h>
 #include <string.h>
 #include <assert.h>
@@ -51,6 +52,13 @@ static long postPair(const char *url,const char *body){
  memset(reply,0,sizeof reply);
  memcpy(reply,"S5\3\1",4);
  received=4+3*sizeof(Card);
+ if(!strcmp(last,"picks")){
+  int first=atoi(strrchr(body,'\n')+1);
+  int n=first>=6?1:3;
+  reply[2]=n;reply[3]=first+n<7;
+  received=4+n*sizeof(Card);
+  for(int j=0;j<n;j++){reply[27+j*sizeof(Card)]='a'+first+j;reply[125+j*sizeof(Card)]=1;}
+ }
  if(!strcmp(last,"record"))received+=64;
  if(!strcmp(last,"player")){
   memcpy(reply+27,"Playing",8);
@@ -68,7 +76,7 @@ int main(void){
  strcpy(token,"unit");
  assert(loadView(HOME,0)&&unlocked);
  onlineDraw();
- touch=(touchPosition){262,83};onlineInput(KEY_TOUCH);assert(indexOnPage==2);
+ touch=(touchPosition){120,174};onlineInput(KEY_TOUCH);assert(indexOnPage==2);
  trackChange("aaaaaaaaaaaaaaaaaaaaaa");trackChange("bbbbbbbbbbbbbbbbbbbbbb");assert(toastUntil>tick);
  onlineInput(KEY_R);assert(view==FIND&&calls==1);
  onlineInput(KEY_R);assert(view==NOW&&!strcmp(last,"player"));
@@ -82,8 +90,21 @@ int main(void){
  onlineDraw();
  onlineInput(KEY_R);assert(view==HOME&&!strcmp(last,"picks"));
  onlineInput(KEY_L);assert(view==PROFILE&&!strcmp(last,"profile"));
- onlineInput(KEY_R);onlineInput(KEY_RIGHT);assert(offsetPage==3);
- onlineInput(KEY_LEFT);assert(offsetPage==0);
+ onlineInput(KEY_R);
+ for(int i=1;i<=6;i++){
+  onlineInput(KEY_DOWN);onlineDraw();
+  assert(cards[indexOnPage].title[0]=='a'+i);
+  assert(offsetPage==(i>2?i-2:0));
+ }
+ onlineInput(KEY_DOWN);assert(offsetPage==4&&indexOnPage==2&&!more);
+ for(int i=5;i>=0;i--){onlineInput(KEY_UP);assert(cards[indexOnPage].title[0]=='a'+i);}
+ onlineInput(KEY_UP);assert(offsetPage==0&&indexOnPage==0);
+ scrollShelf(1,true);assert(offsetPage==1&&cards[0].title[0]=='b');
+ scrollShelf(-1,true);assert(offsetPage==0&&cards[0].title[0]=='a');
+ for(int i=1;i<=6;i++){onlineInput(KEY_RIGHT);assert(view==shelves[i%6]);}
+ onlineInput(KEY_LEFT);assert(view==ALBUMS);
+ onlineInput(KEY_RIGHT);assert(view==HOME);
+ onlineInput(KEY_RIGHT);assert(view==PINS&&!itemCount);onlineInput(KEY_LEFT);assert(view==HOME);
  onlineInput(KEY_ZL);assert(!strcmp(last,"previous"));
  onlineInput(KEY_ZR);assert(!strcmp(last,"next"));
  for(int i=0;i<6;i++){assert(loadView(shelves[i],0));onlineDraw();}
