@@ -25,10 +25,10 @@ export function library(dir,request){
    return JSON.parse(Buffer.concat([d.update(b.subarray(12,-16)),d.final()]));
   }catch{fail(401)}
  }
- function issue(token,modern=false){
+ function issue(token,modern=false,editable=false){
   if(!token.access_token||!token.refresh_token)fail(401);
   const key=randomBytes(32).toString('base64url');
-  save(key,{modern,access:token.access_token,refresh:token.refresh_token,exp:Date.now()+token.expires_in*1000});
+  save(key,{editable,modern,access:token.access_token,refresh:token.refresh_token,exp:Date.now()+token.expires_in*1000});
   return key;
  }
  function expire(){
@@ -44,6 +44,7 @@ export function library(dir,request){
   try{
    if(cmd==='logout'){rmSync(filename(k),{force:true});return 'OK'}
    const session=load(k);
+   if(['dashboard','save','unsave'].includes(cmd)&&!session.editable)fail(428);
    if(cmd==='recent'&&!session.modern)fail(428);
    if(Date.now()>session.exp-60000){
     const r=await request('https://accounts.spotify.com/api/token',{method:'POST',redirect:'error',signal:AbortSignal.timeout(6000),
@@ -60,6 +61,13 @@ export function library(dir,request){
      headers:{Authorization:'Bearer '+session.access,'Content-Type':'application/json'},body:JSON.stringify(data)});
     if(!r.ok)fail(r.status);
     return r.status===204||method!=='GET'?null:r.json();
+   }
+   if(['save','unsave','enqueue'].includes(cmd)){
+    if(!idOK(arg))fail(400);
+    const uri=encodeURIComponent('spotify:track:'+arg);
+    if(cmd==='enqueue')await api('me/player/queue?uri='+uri,'POST');
+    else await api('me/library?uris='+uri,cmd==='save'?'PUT':'DELETE');
+    return 'OK';
    }
    if(['volume','shuffle','repeat','seek','transfer'].includes(cmd)){
     if(cmd==='transfer'){
@@ -87,7 +95,11 @@ export function library(dir,request){
    const offset=Number(start),params='limit=3&offset='+offset;
    let rows=[],more=false,extra=Buffer.alloc(0);
    const track=t=>({type:'track',id:t?.id,title:t?.name||'Non disponibile',subtitle:t?.artists?.map(a=>a.name).join(', ')||t?.show?.name,images:t?.album?.images||t?.images,play:t?.type==='track'&&t?.is_playable!==false&&!t?.is_local});
-   if(cmd==='recent'){
+   if(cmd==='queue'){
+    const p=await api('me/player/queue');
+    const entries=p?.queue||[];
+    rows=entries.slice(offset,offset+3).map(track);more=entries.length>offset+3;
+   }else if(cmd==='recent'||cmd==='dashboard'){
     const p=await api('me/player/recently-played?limit=50');
     rows=p.items.slice(offset,offset+3).map(x=>track(x.track));
     more=p.items.length>offset+3;

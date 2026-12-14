@@ -72,7 +72,9 @@ static void rect(u8 *p,int x,int y,int w,int h,u32 rgb){
  }
 }
 #include "player.h"
+#include "style.h"
 #include "online.h"
+#include "extras.h"
 int main(void){
  gfxInitDefault();
  // The CIA boot logo is handled by HOME. This screen runs inside the app.
@@ -90,6 +92,7 @@ int main(void){
   }
   gspWaitForVBlank();
  }
+ prefsLoad();
  onlineInit();
  loadPrefs();
  unsigned frame=0;
@@ -98,8 +101,29 @@ int main(void){
   u32 k=hidKeysDown();
   if(k&KEY_START)break;
   if(!demo){
-   if(k)onlineInput(k);else autoSync();
-   if(!demo){if(k||frame++%15==0)onlineDraw();gspWaitForVBlank();continue;}
+   if(!unlocked)panel=BASIC;
+   if(panel!=BASIC){
+    if(k)extraInput(k);
+    if(panel==LOCAL)mpPump();
+    if(panel==VERSES){
+     if(!k&&options[3])autoSync();
+     if(unlocked)syncedText();
+    }
+   }else{
+    bool menuTap=false;
+    if(unlocked&&view==PROFILE&&(k&KEY_TOUCH)){
+     touchPosition p;hidTouchRead(&p);menuTap=p.px>=177&&p.py>=40&&p.py<72;
+    }
+    if(unlocked&&!confirmLogout&&((k&KEY_SELECT)||menuTap)){panel=TOOLS;focus=0;showLink=false;}
+    else if(k)onlineInput(k);
+    else if(options[3])autoSync();
+   }
+   if(!unlocked)panel=BASIC;
+   if(unlocked&&!updateChecked&&options[2])checkRelease(message);
+   if(!demo){
+    if(k||frame++%10==0){if(panel==BASIC)onlineDraw();else extraDraw();}
+    gspWaitForVBlank();continue;
+   }
    k=0;
   }
   if(k&KEY_SELECT)navigate(3);
@@ -116,13 +140,16 @@ int main(void){
   if(!demo){onlineDraw();continue;}
   if(R_FAILED(error)){
    consoleInit(GFX_TOP,NULL);
-   printf("NewSpotify3DS 0.6.0\nAudio DSP non disponibile: %08lX\nSTART: esci\n",(unsigned long)error);
+   printf("NewSpotify3DS 0.7.0\nAudio DSP non disponibile: %08lX\nSTART: esci\n",(unsigned long)error);
    while(aptMainLoop()){hidScanInput();if(hidKeysDown()&KEY_START)break;gspWaitForVBlank();}
    break;
   }
   if(k||frame++%4==0)draw();
   gspWaitForVBlank();
  }
+ mpStop();
+ if(samples)linearFree(samples);
+ if(ptmReady)ptmuExit();
  disconnectPair();
  if(ready){ndspChnWaveBufClear(0);ndspExit();linearFree(pcm);}
  gfxExit();return 0;

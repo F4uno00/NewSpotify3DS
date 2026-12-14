@@ -41,10 +41,10 @@ app.listen(0,'127.0.0.1');await once(app,'listening');
 try{
  const base='http://127.0.0.1:'+app.address().port+'/pair/';
  const post=(route,body)=>fetch(base+route,{method:'POST',body,redirect:'manual',headers:{Origin:'https://srv1397421.hstgr.cloud'}});
- const ticket=await(await post('start','v=4')).text();
+ const ticket=await(await post('start','v=5')).text();
  const login=await post('login','pin='+ticket.slice(0,8));
  const params=new URL(login.headers.get('Location')).searchParams;
- for(const permission of ['user-modify-playback-state','user-library-read','user-read-recently-played'])assert.ok(params.get('scope').includes(permission));
+ for(const permission of ['user-modify-playback-state','user-library-read','user-read-recently-played','user-library-modify'])assert.ok(params.get('scope').includes(permission));
  const headers={Cookie:login.headers.get('Set-Cookie').split(';')[0]};
  const cb=await fetch(base+'callback?state='+params.get('state')+'&code=test',{headers});
  assert.equal(cb.status,200);

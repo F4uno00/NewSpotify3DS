@@ -1,0 +1,31 @@
+import {library} from './library.mjs';
+import assert from 'node:assert/strict';
+import {mkdtempSync,rmdirSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+const dir=mkdtempSync(join(tmpdir(),'ns7-'));
+const id='A'.repeat(22),track={type:'track',id,name:'Sample'};
+const changes=[];
+const lib=library(dir,async(url,o)=>{
+ const path=url.split('/v1/')[1];
+ if(o.method!=='GET'){changes.push([o.method,path]);return new Response(null,{status:204})}
+ if(path==='me/player/queue')return Response.json({queue:Array(5).fill(track)});
+ assert.equal(path,'me/player/recently-played?limit=50');
+ return Response.json({items:[{track}]});
+});
+const grant={access_token:'test',refresh_token:'mock',expires_in:3600};
+const legacy=lib.issue(grant,true);
+await assert.rejects(lib.run(legacy+'\ndashboard'),{status:428});
+assert.equal((await lib.run(legacy+'\nrecent'))[2],1);
+await lib.run(legacy+'\nlogout');
+const key=lib.issue(grant,true,true);
+const run=(cmd,arg='',page=0)=>lib.run([key,cmd,arg,page].join('\n'));
+assert.equal((await run('dashboard'))[2],1);
+assert.equal((await run('queue'))[3],1);
+assert.equal((await run('queue','',3))[2],2);
+for(const cmd of ['save','unsave','enqueue'])await run(cmd,id);
+const uri='spotify%3Atrack%3A'+id;
+assert.deepEqual(changes,[['PUT','me/library?uris='+uri],['DELETE','me/library?uris='+uri],['POST','me/player/queue?uri='+uri]]);
+await assert.rejects(run('save','bad'),{status:400});
+await run('logout');rmdirSync(dir);
+console.log('Queue, library changes, consent upgrade and legacy session OK');

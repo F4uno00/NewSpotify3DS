@@ -24,7 +24,7 @@ jobs:
       - name: Package CIA
         run: |
           command -v makerom
-          makerom -f cia -o NewSpotify3DS.cia -elf NewSpotify3DS.elf -rsf packaging/app.rsf -target t -major 0 -minor 6 -micro 0 -exefslogo -icon packaging/icon.icn -banner packaging/banner.bnr
+          makerom -f cia -o NewSpotify3DS.cia -elf NewSpotify3DS.elf -rsf packaging/app.rsf -target t -major 0 -minor 7 -micro 0 -exefslogo -icon packaging/icon.icn -banner packaging/banner.bnr
           test -s NewSpotify3DS.cia
           sha256sum NewSpotify3DS.cia
       - uses: actions/upload-artifact@v4

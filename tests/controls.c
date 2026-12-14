@@ -10,6 +10,8 @@ enum {KEY_L=1,KEY_R=2,KEY_ZL=4,KEY_ZR=8,KEY_X=16,KEY_Y=32,KEY_A=64,KEY_B=128,KEY
 enum {GRAY,WHITE,GREEN,INK,GFX_TOP,GFX_BOTTOM,GFX_LEFT,SWKBD_TYPE_NORMAL,SWKBD_BUTTON_CONFIRM};
 static unsigned long long tick;
 #define osGetTime() tick
+#define statusBar(t) ((void)0)
+#define backdrop(t,p) ((void)0)
 #define BASE ""
 #define gfxFlushBuffers()
 #define gfxSwapBuffers()
@@ -63,13 +65,14 @@ int main(void){
  tick=16000;autoSync();assert(progress()==2000);
  onlineInput(KEY_R);assert(view==PROFILE&&!strcmp(last,"me"));
  onlineDraw();
- onlineInput(KEY_R);assert(view==HOME&&!strcmp(last,"recent"));
+ onlineInput(KEY_R);assert(view==HOME&&!strcmp(last,"dashboard"));
  onlineInput(KEY_L);assert(view==PROFILE&&!strcmp(last,"me"));
  onlineInput(KEY_R);onlineInput(KEY_RIGHT);assert(offsetPage==3);
  onlineInput(KEY_LEFT);assert(offsetPage==0);
  onlineInput(KEY_ZL);assert(!strcmp(last,"previous"));
  onlineInput(KEY_ZR);assert(!strcmp(last,"next"));
  for(int i=0;i<4;i++){assert(loadView(shelves[i],0));onlineDraw();}
+ assert(loadView(QUEUE,0));onlineDraw();assert(activeTab()==NOW);
  assert(loadView(DEVICES,0));onlineDraw();assert(activeTab()==NOW);
  assert(loadView(HOME,0));
  onlineInput(KEY_L);onlineInput(KEY_A);assert(confirmLogout&&unlocked);
