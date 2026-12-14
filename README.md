@@ -1,12 +1,26 @@
 # NewSpotify3DS
 
-**1.0.0** per Nintendo 3DS e 2DS. App indipendente per controllare Spotify Connect e ascoltare i propri MP3 dalla scheda SD. La musica Spotify esce dal dispositivo scelto. Gli MP3 e la demo vengono riprodotti sulla console.
+**1.1.0** per Nintendo 3DS e 2DS. App indipendente per controllare Spotify Connect e ascoltare i propri MP3 dalla scheda SD. La musica Spotify esce dal dispositivo scelto. Gli MP3 e la demo vengono riprodotti sulla console.
 
-## Come aggiornare dalla 0.9.0 alla 1.0.0
+## Come aggiornare dalla 1.0.0 alla 1.1.0
 
-Nel CIA apri **SELECT → Impostazioni → Verifica → Installa CIA**. Controlla che appaia **1.0.0** e conferma con **A**. Lascia la console alimentata, attendi la chiusura dell’app e riaprila da HOME. Una sessione 0.9.0 valida viene riutilizzata. Se l’installazione fallisce, usa il [QR FBI](#installazione-con-qr-e-fbi) o copia il CIA sulla SD.
+Nel CIA apri **SELECT → Impostazioni → Verifica → Installa CIA**. Controlla che appaia **1.1.0** e conferma con **A**. Lascia la console alimentata, attendi la chiusura dell’app e riaprila da HOME. Una sessione 1.0.0 valida viene riutilizzata. Se l’installazione fallisce, usa il [QR FBI](#installazione-con-qr-e-fbi) o copia il CIA sulla SD.
 
-## Novità della 1.0.0
+## Novità della 1.1.0
+
+- **Home → Per te** mostra tre copertine per pagina. Tocca la copertina per selezionare un brano, poi Play per avviarlo. In **Connect** trascina la posizione o il volume e solleva lo stilo per applicare il valore.
+- **Profilo** mostra la foto se disponibile, i conteggi di Like e playlist restituiti da Spotify e quelli locali delle playlist fissate e delle ricerche. Un trattino indica un dato non disponibile.
+- **Aggiornamenti** dalla 1.1.0 in avanti mostrano percentuali separate per download e installazione. Il passaggio dalla 1.0.0 usa ancora la schermata precedente.
+
+### SELECT → Impostazioni → R (Extra)
+
+- **MP3 chiuso** impedisce la sospensione durante la riproduzione MP3. Consuma più batteria. Metti in pausa o esci dal lettore prima di riporre la console. L’opzione è disattivata all’installazione.
+- **Timer** invia una pausa a Spotify Connect dopo 15, 30, 45, 60 o 90 minuti. Premi di nuovo per disattivarlo. Per gli MP3 premi **Y** nel lettore. Un timer sostituisce l’altro. L’app deve restare aperta. Per Connect occorrono rete e dispositivo attivo.
+- **Notifiche** mostra per quattro secondi il nuovo titolo quando la sincronizzazione rileva un cambio di brano Spotify.
+- **RGB** permette di scegliere il colore toccando le tre barre. La modalità Notte ha la precedenza. Se il colore è molto scuro l’app usa un colore più leggibile.
+- **LRC online** è facoltativo e disattivato di default. Con Testi MP3 attivo e senza file LRC locale, il 3DS invia a Hostinger solo l’impronta SHA-256 dei primi 64 KiB dell’MP3 per cercare un testo autorizzato. Il servizio può riconoscere il brano dall’impronta. Un file trovato viene salvato accanto all’MP3. Il catalogo iniziale contiene solo le indicazioni temporizzate per il [brano dimostrativo Orbita](docs/Orbita110.mp3). Usa Download raw file, copia il file in `/music/` senza convertirlo e avvialo dal lettore.
+
+## Mini player e libreria
 
 - **Mini player** nelle schede Spotify. Tocca il titolo per aprire Connect, i pulsanti laterali per cambiare brano e Play o Pausa per controllare la riproduzione. La barra avanza localmente. Con Sync Connect attivo, la console aggiorna lo stato durante la navigazione ogni 30 secondi circa, ogni 90 in Eco. Una rete lenta può causare brevi attese.
 - **Volume** in Connect. Premi su o giù per cambiare il livello di cinque punti sui dispositivi compatibili.
@@ -39,7 +53,7 @@ Premi **SELECT** oppure tocca **Profilo → Menu**. Usa la croce direzionale e A
 
 ## Testi sincronizzati
 
-Usa testi che hai diritto di utilizzare in formato LRC UTF-8. Non vengono scaricati automaticamente. Ogni riga può iniziare con uno o più marcatori temporali come `[00:12.50]`. Il lettore gestisce fino a 768 righe temporizzate.
+Usa testi che hai diritto di utilizzare in formato LRC UTF-8. Per Connect i file restano manuali. Per MP3 puoi attivare il catalogo descritto sopra. Ogni riga può iniziare con uno o più marcatori temporali come `[00:12.50]`. Il lettore gestisce fino a 768 righe temporizzate.
 
 - MP3 locale — affianca `/music/Brano.lrc` a `/music/Brano.mp3`.
 - Spotify — apri **Testi Connect** per leggere l’ID sullo schermo inferiore. Salva il file in `/3ds/NewSpotify3DS/lyrics/ID.lrc` sostituendo ID con quello mostrato. Il tempo segue lo stato di Connect, quindi la rete può introdurre ritardi.
@@ -78,7 +92,7 @@ Apri Spotify su un telefono, computer o altro dispositivo compatibile. Avvia un 
 | SELECT | Apri il menu delle azioni |
 | START | Esci mantenendo la sessione |
 
-[Versione 0.9.0 provata su console](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/79bb90324eb6de59d7978699c25381898338b152/install/NewSpotify3DS.cia) · [Test automatici](https://github.com/F4uno00/NewSpotify3DS/actions/runs/49364089020)
+[Versione 1.0.0 provata su console](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/adb251b11c04114645c289eb4b10a7cdf8510c6d/install/NewSpotify3DS.cia) · [Test automatici](https://github.com/F4uno00/NewSpotify3DS/actions/runs/49366780048)
 
 ## Installazione con QR e FBI
 
@@ -89,15 +103,15 @@ Bastano la console con FBI e una connessione Internet. Puoi visualizzare questa 
 3. Controlla che il link punti a **raw.githubusercontent.com/F4uno00/NewSpotify3DS/** e conferma con **A**.
 4. Attendi la conferma di FBI e torna al menu HOME.
 
-![Installa NewSpotify3DS 1.0.0 con FBI](docs/FBI.png)
+![Installa NewSpotify3DS 1.1.0 con FBI](docs/FBI.png)
 
-[Scarica direttamente NewSpotify3DS.cia](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/adb251b11c04114645c289eb4b10a7cdf8510c6d/install/NewSpotify3DS.cia)
+[Scarica direttamente NewSpotify3DS.cia](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/deed9332485ad4baa96d0e1f7e24ea475c955160/install/NewSpotify3DS.cia)
 
 Il QR punta alla versione indicata in fondo alla pagina. Se FBI non riesce a scaricarla via HTTPS, usa la scheda SD oppure il trasferimento locale.
 
 ## Installazione senza QR tramite scheda SD
 
-1. Sul PC scarica [NewSpotify3DS.cia](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/adb251b11c04114645c289eb4b10a7cdf8510c6d/install/NewSpotify3DS.cia).
+1. Sul PC scarica [NewSpotify3DS.cia](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/deed9332485ad4baa96d0e1f7e24ea475c955160/install/NewSpotify3DS.cia).
 2. Spegni la console, inserisci la SD o microSD nel PC e copia il file in **/cias/**. Crea la cartella se manca.
 3. Espelli la scheda, reinseriscila nella console e accendila.
 4. Apri **FBI → SD → cias → NewSpotify3DS.cia → Install CIA** e conferma con **A**.
@@ -109,10 +123,10 @@ Su un PC Windows con Python 3 scarica [NewSpotify3DS-FBI.zip](install/NewSpotify
 
 ## Prova tramite Homebrew Launcher
 
-Se appare ErrDisp, copia [NewSpotify3DS.3dsx](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/adb251b11c04114645c289eb4b10a7cdf8510c6d/install/NewSpotify3DS.3dsx) nella cartella /3ds/ della SD e avvialo da Homebrew Launcher. Verifica se appare il login o la libreria con sessione valida.
+Se appare ErrDisp, copia [NewSpotify3DS.3dsx](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/deed9332485ad4baa96d0e1f7e24ea475c955160/install/NewSpotify3DS.3dsx) nella cartella /3ds/ della SD e avvialo da Homebrew Launcher. Verifica se appare il login o la libreria con sessione valida.
 
 ## Versione inclusa
 
-Entrambi i download contengono il CIA della [build 49364088789](https://github.com/F4uno00/NewSpotify3DS/actions/runs/49364088789). Per usare una build successiva, scarica l’artefatto da Actions ed estrai il nuovo CIA nella cartella di Installa.cmd al posto del precedente.
+Entrambi i download contengono il CIA della [build 49367603097](https://github.com/F4uno00/NewSpotify3DS/actions/runs/49367603097). Per usare una build successiva, scarica l’artefatto da Actions ed estrai il nuovo CIA nella cartella di Installa.cmd al posto del precedente.
 
-SHA-256 del CIA incluso: `b210c168363df60a02523cbba5d6cc6c64250eb0e8965c4d5a4cc28f2502a201`.
+SHA-256 del CIA incluso: `6a558c53e8b9df33b4f7d78d2b772fe1734229e72aadc90c66a49381aa0ea783`.
