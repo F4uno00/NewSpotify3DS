@@ -1,0 +1,33 @@
+BasicInfo:
+  Title: NewSpotify3DS
+  CompanyCode: "00"
+  ProductCode: CTR-P-NSPD
+  ContentType: Application
+TitleInfo:
+  UniqueId: 0xF1234
+  Category: Application
+Option:
+  UseOnSD: true
+  EnableCrypt: false
+  EnableCompress: true
+AccessControlInfo:
+  CoreVersion: 2
+  DescVersion: 2
+  SystemMode: 64MB
+  IdealProcessor: 0
+  AffinityMask: 1
+  Priority: 48
+  MaxCpu: 0x9E
+  HandleTableSize: 0x200
+  ServiceAccessControl:
+    - APT:U
+    - gsp::Gpu
+    - hid:USER
+    - dsp::DSP
+    - srv:
+    - fs:USER
+    - ndm:u
+    - cfg:u
+SystemControlInfo:
+  StackSize: 0x40000
+  RemasterVersion: 0
