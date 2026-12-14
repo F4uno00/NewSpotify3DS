@@ -1,12 +1,21 @@
 # NewSpotify3DS
 
-**1.4.0** per Nintendo 3DS e 2DS. App indipendente per controllare Spotify Connect e ascoltare i propri MP3 dalla scheda SD. La musica Spotify esce dal dispositivo scelto. Gli MP3 e la demo vengono riprodotti sulla console.
+**1.5.0** per Nintendo 3DS e 2DS. App indipendente per controllare Spotify Connect e ascoltare i propri MP3 dalla scheda SD. La musica Spotify esce dal dispositivo scelto. Gli MP3 e la demo vengono riprodotti sulla console.
 
-## Come aggiornare dalla 1.3.0 alla 1.4.0
+## Come aggiornare dalla 1.4.0 alla 1.5.0
 
-Nel CIA apri **SELECT → Impostazioni → Verifica → Installa CIA**. Controlla che appaia **1.4.0** e conferma con **A**. Lascia la console alimentata, attendi la chiusura dell’app e riaprila da HOME. Una sessione 1.3.0 valida viene riutilizzata. Se l’installazione fallisce, usa il [QR FBI](#installazione-con-qr-e-fbi) o copia il CIA sulla SD.
+Nel CIA apri **SELECT → Impostazioni → Verifica → Installa CIA**. Controlla che appaia **1.5.0** e conferma con **A**. Lascia la console alimentata, attendi la chiusura dell’app e riaprila da HOME. Una sessione 1.4.0 valida viene riutilizzata. Se l’installazione fallisce, usa il [QR FBI](#installazione-con-qr-e-fbi) o copia il CIA sulla SD.
 
-## Novità della 1.4.0
+## Novità della 1.5.0
+
+- **Home e copertine**. La lista usa riquadri arrotondati. Il mini player mostra la copertina quando disponibile e la posizione. Tocca il tempo in Connect oppure premi X dentro un album per ingrandire la copertina fino a 240 × 240 pixel. B torna alla vista normale.
+- **Ricerca vocale sperimentale**. Dopo il login apri Cerca con R e tocca Mic. Premi A per registrare fino a cinque secondi, A per fermarti, poi A per inviare a Hostinger oppure B per cancellare. L’app usa il modello italiano o inglese in base alla lingua. Controlla il testo nella tastiera e conferma per cercare su Spotify. L’audio viene elaborato sul VPS con Vosk. Il servizio non salva registrazioni. La ricerca confermata segue le normali impostazioni della cronologia.
+- **Mix MP3**. Seleziona un brano e premi SELECT nel lettore. L/R scelgono il mix di destinazione. Usa **Mix +/-** per aggiungere o togliere il brano. Il primo pulsante alterna Tutti e i tre mix. Cambiare raccolta ferma la riproduzione. I file sono `/music/NewSpotify3DS-Mix1.m3u`, Mix2 e Mix3. Sono gestiti dall’app e contengono nomi di MP3 della stessa cartella.
+- **Riproduzione**. Nel menu Mix attiva Casuale oppure scegli la ripetizione del brano o della lista. Casuale continua a scegliere un brano diverso quando possibile. La ripetizione del singolo ha la precedenza a fine brano.
+- **Riprendi**. Il lettore salva nome e posizione in `/music/.newspotify3ds-resume` ogni 30 secondi circa, in pausa e all’uscita. Apri SELECT → Riprendi nella raccolta contenente il file. A nel normale lettore avvia il brano dall’inizio.
+- **Impostazioni**. Tocca Aspetto, Generale o Versione oppure premi Y per passare alla categoria successiva. L apre Home e R apre Extra. In Extra, Y seleziona il colore di accento, sfondo, testo o testo secondario. Regola i cursori RGB. X ripristina i colori predefiniti. La modalità Notte ha la precedenza.
+
+## Altri comandi
 
 - **MP3 offline**. Tieni premuto **B** durante la schermata iniziale per saltare le richieste di rete, oppure premi B nella schermata di login. Usa la cartella `/music/` sulla SD. B nel lettore torna al login, START chiude l’app. La sessione già salvata rimane sulla SD.
 - **Visualizzatore**. R alterna le barre animate del segnale MP3 e la vista dei testi locali. X apre l’equalizzatore. L/R cambiano preset tra Flat, Bass Boost, Rock, Pop e Jazz. A azzera le regolazioni.
@@ -110,7 +119,7 @@ Apri Spotify su un telefono, computer o altro dispositivo compatibile. Avvia un 
 | SELECT | Apri il menu delle azioni |
 | START | Esci mantenendo la sessione |
 
-[Versione 1.3.0 provata su console](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/74f470f250fce2506ef95adbe27f064f0c6b19a7/install/NewSpotify3DS.cia) · [Test automatici](https://github.com/F4uno00/NewSpotify3DS/actions/runs/49373271759)
+[Versione 1.4.0 provata su console](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/1b0a68ad576257e73fd23e53bb724f6b4a321646/install/NewSpotify3DS.cia) · [Test automatici](https://github.com/F4uno00/NewSpotify3DS/actions/runs/49377179341)
 
 ## Installazione con QR e FBI
 
@@ -121,15 +130,15 @@ Bastano la console con FBI e una connessione Internet. Puoi visualizzare questa 
 3. Controlla che il link punti a **raw.githubusercontent.com/F4uno00/NewSpotify3DS/** e conferma con **A**.
 4. Attendi la conferma di FBI e torna al menu HOME.
 
-![Installa NewSpotify3DS 1.4.0 con FBI](docs/FBI.png)
+![Installa NewSpotify3DS 1.5.0 con FBI](docs/FBI.png)
 
-[Scarica direttamente NewSpotify3DS.cia](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/1b0a68ad576257e73fd23e53bb724f6b4a321646/install/NewSpotify3DS.cia)
+[Scarica direttamente NewSpotify3DS.cia](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/bf40803c9f6b1f61696342d11994836b374913a5/install/NewSpotify3DS.cia)
 
 Il QR punta alla versione indicata in fondo alla pagina. Se FBI non riesce a scaricarla via HTTPS, usa la scheda SD oppure il trasferimento locale.
 
 ## Installazione senza QR tramite scheda SD
 
-1. Sul PC scarica [NewSpotify3DS.cia](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/1b0a68ad576257e73fd23e53bb724f6b4a321646/install/NewSpotify3DS.cia).
+1. Sul PC scarica [NewSpotify3DS.cia](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/bf40803c9f6b1f61696342d11994836b374913a5/install/NewSpotify3DS.cia).
 2. Spegni la console, inserisci la SD o microSD nel PC e copia il file in **/cias/**. Crea la cartella se manca.
 3. Espelli la scheda, reinseriscila nella console e accendila.
 4. Apri **FBI → SD → cias → NewSpotify3DS.cia → Install CIA** e conferma con **A**.
@@ -141,10 +150,10 @@ Su un PC Windows con Python 3 scarica [NewSpotify3DS-FBI.zip](install/NewSpotify
 
 ## Prova tramite Homebrew Launcher
 
-Se appare ErrDisp, copia [NewSpotify3DS.3dsx](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/1b0a68ad576257e73fd23e53bb724f6b4a321646/install/NewSpotify3DS.3dsx) nella cartella /3ds/ della SD e avvialo da Homebrew Launcher. Verifica se appare il login o la libreria con sessione valida.
+Se appare ErrDisp, copia [NewSpotify3DS.3dsx](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/bf40803c9f6b1f61696342d11994836b374913a5/install/NewSpotify3DS.3dsx) nella cartella /3ds/ della SD e avvialo da Homebrew Launcher. Verifica se appare il login o la libreria con sessione valida.
 
 ## Versione inclusa
 
-Entrambi i download contengono il CIA della [build 49373271796](https://github.com/F4uno00/NewSpotify3DS/actions/runs/49373271796). Per usare una build successiva, scarica l’artefatto da Actions ed estrai il nuovo CIA nella cartella di Installa.cmd al posto del precedente.
+Entrambi i download contengono il CIA della [build 49377178868](https://github.com/F4uno00/NewSpotify3DS/actions/runs/49377178868). Per usare una build successiva, scarica l’artefatto da Actions ed estrai il nuovo CIA nella cartella di Installa.cmd al posto del precedente.
 
-SHA-256 del CIA incluso: `77120ece4b5da034f9e75c99bc23970f77e85f440d4c5a1c2e5455de13097441`.
+SHA-256 del CIA incluso: `575c488d8bd0fccc3c6dac9041166b7d3a252ae60304535cd8a014e2d69ef337`.
