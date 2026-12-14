@@ -1,6 +1,6 @@
 # NewSpotify3DS
 
-**0.1.2 Alpha** — Prototipo per Nintendo 3DS e 2DS. La build alpha è stata compilata con successo. L’avvio su console reale resta da verificare.
+**0.1.3 Alpha** — Prototipo per Nintendo 3DS e 2DS. La build alpha è stata compilata con successo. L’avvio su console reale resta da verificare.
 
 ## Installazione con QR e FBI
 
@@ -13,13 +13,13 @@ Bastano la console con FBI e una connessione Internet. Puoi visualizzare questa 
 
 ![Installa NewSpotify3DS alpha con FBI](docs/FBI.png)
 
-[Scarica direttamente NewSpotify3DS.cia](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/5144195c17b43e22b8835baa8878adbcd8fd1382/install/NewSpotify3DS.cia)
+[Scarica direttamente NewSpotify3DS.cia](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/847650d0c43b0834dc38f8ca6d6d01c3612f4f6d/install/NewSpotify3DS.cia)
 
 Il QR punta alla versione alpha indicata in fondo alla pagina. Se FBI non riesce a scaricarla via HTTPS, usa la scheda SD oppure il trasferimento locale.
 
 ## Installazione senza QR tramite scheda SD
 
-1. Sul PC scarica [NewSpotify3DS.cia](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/5144195c17b43e22b8835baa8878adbcd8fd1382/install/NewSpotify3DS.cia).
+1. Sul PC scarica [NewSpotify3DS.cia](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/847650d0c43b0834dc38f8ca6d6d01c3612f4f6d/install/NewSpotify3DS.cia).
 2. Spegni la console, inserisci la SD o microSD nel PC e copia il file in **/cias/**. Crea la cartella se manca.
 3. Espelli la scheda, reinseriscila nella console e accendila.
 4. Apri **FBI → SD → cias → NewSpotify3DS.cia → Install CIA** e conferma con **A**.
@@ -31,10 +31,10 @@ Su un PC Windows con Python 3 scarica [NewSpotify3DS-FBI.zip](install/NewSpotify
 
 ## Prova tramite Homebrew Launcher
 
-Se appare ErrDisp, copia [NewSpotify3DS.3dsx](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/5144195c17b43e22b8835baa8878adbcd8fd1382/install/NewSpotify3DS.3dsx) nella cartella /3ds/ della SD e avvialo da Homebrew Launcher. Verifica se appare la versione 0.1.2 prima di premere A.
+Se appare ErrDisp, copia [NewSpotify3DS.3dsx](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/847650d0c43b0834dc38f8ca6d6d01c3612f4f6d/install/NewSpotify3DS.3dsx) nella cartella /3ds/ della SD e avvialo da Homebrew Launcher. Verifica se appare la versione 0.1.3 prima di premere A.
 
 ## Versione inclusa
 
-Entrambi i download contengono il CIA della [build 49188927945](https://github.com/F4uno00/NewSpotify3DS/actions/runs/49188927945). Per usare una build successiva, scarica l’artefatto da Actions ed estrai il nuovo CIA nella cartella di Installa.cmd al posto del precedente.
+Entrambi i download contengono il CIA della [build 49189877609](https://github.com/F4uno00/NewSpotify3DS/actions/runs/49189877609). Per usare una build successiva, scarica l’artefatto da Actions ed estrai il nuovo CIA nella cartella di Installa.cmd al posto del precedente.
 
-SHA-256 del CIA incluso: `a8b899b9a17e72ec419d04ab0a4f32e0c300dca0c81e6590bae87adc0c06f036`.
+SHA-256 del CIA incluso: `f64137b1ca4e2d28ca422e21a1ef8a25d65a7be7b4e79cec3475669ccd645c7c`.
