@@ -14,11 +14,19 @@ jobs:
         run: |
           /opt/devkitpro/devkitARM/bin/arm-none-eabi-gcc -specs=3dsx.specs -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft -O2 -I/opt/devkitpro/libctru/include source/main.c -L/opt/devkitpro/libctru/lib -lctru -lm -o NewSpotify3DS.elf
           /opt/devkitpro/tools/bin/3dsxtool NewSpotify3DS.elf NewSpotify3DS.3dsx
+      - name: Install makerom
+        run: |
+          apt-get update
+          apt-get install -y build-essential git
+          git clone --depth 1 --recurse-submodules https://github.com/3DSGuy/Project_CTR.git /tmp/project-ctr
+          make -C /tmp/project-ctr/makerom
+          install -m 755 "$(find /tmp/project-ctr/makerom -type f -name makerom -perm /111 | head -n 1)" /usr/local/bin/makerom
       - name: Package CIA
         run: |
           command -v makerom
           makerom -f cia -o NewSpotify3DS.cia -elf NewSpotify3DS.elf -rsf packaging/app.rsf -target t -exefslogo
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: NewSpotify3DS-alpha
           path: |
