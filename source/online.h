@@ -570,6 +570,13 @@ static void blendColumn(u8 *dst,const u8 *src,int shift,int direction){
   memcpy(dst,src+3*(46-shift),3*shift);
  }
 }
+static bool liveButton(void){
+ return !recalling&&itemCount>0&&indexOnPage>=0&&indexOnPage<itemCount&&
+  !collection(view)&&view!=PROFILE&&view!=DEVICES&&view!=NOW;
+}
+static bool liveTouch(int x,int y){
+ return liveButton()&&x>=43&&x<151&&y>=202&&y<234;
+}
 static void onlineDraw(void){
  u8 *t=gfxGetFramebuffer(GFX_TOP,GFX_LEFT,NULL,NULL),*b=gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,NULL,NULL);
  rect(t,0,0,400,240,INK);rect(b,0,0,320,240,INK);
@@ -581,7 +588,7 @@ static void onlineDraw(void){
   if(newer)label(t,12,215,versionNote,GREEN,0,390);
 #endif
   label(b,16,49,statusLine,WHITE,0,316);
-  label(b,16,82,token[0]?"Passaggio alla versione 1.7.1":"1   Scansiona il QR e inserisci il codice",GRAY,0,315);
+  label(b,16,82,token[0]?"Passaggio alla versione 1.7.2":"1   Scansiona il QR e inserisci il codice",GRAY,0,315);
   label(b,16,105,token[0]?"X   Autorizza i nuovi permessi":"2   Autorizza sul telefono, poi premi Y",GRAY,0,315);
   box(b,10,140,156,43,ticket[0]?"Y   Ho autorizzato":"A   Connetti",true);
   box(b,170,140,140,43,"B   MP3 offline",false);
@@ -592,7 +599,7 @@ static void onlineDraw(void){
  backdrop(t,itemCount&&c->art?c->pixels:NULL);
  for(int i=0;i<4;i++){int h=(int[]){5,10,7,4}[i];rect(t,16+5*i,22-h,3,2*h,GREEN);}
  label(t,43,12,"Spotify",GREEN,1,132);
- label(t,127,14,"1.7.1",GRAY,0,207);statusBar(t);
+ label(t,127,14,"1.7.2",GRAY,0,207);statusBar(t);
  if(showLink&&itemCount&&c->qr){
   rect(t,104,35,192,192,WHITE);
   for(int j=0;j<41;j++)for(int i=0;i<41;i++)if(c->modules[j*41+i])rect(t,118+i*4,49+j*4,4,4,0);
@@ -696,12 +703,17 @@ static void onlineDraw(void){
  }
  rect(b,3,200,314,39,running?0x194539:0x1b292b);
  box(b,4,202,36,32,"|<",false);
+ if(liveButton()){
+  box(b,43,202,108,32,"Audio 3DS",true);
+  rawLabel(b,155,208,*miniTitle?miniTitle:"Connect",WHITE,0,216);
+ }else{
  if(miniArt)for(int y=0;y<32;y++)for(int x=0;x<32;x++){
   const u8 *src=miniCover+3*(y*32+x);
   rect(b,43+x,202+y,1,1,(src[0]<<16)|(src[1]<<8)|src[2]);
  }
  rawLabel(b,miniArt?80:45,208,*miniTitle?miniTitle:"Spotify Connect",WHITE,0,216);
- box(b,218,202,58,32,running?"Pausa":"Play",true);
+ }
+ box(b,218,202,58,32,running?"Pausa":"Play",!liveButton());
  box(b,279,202,37,32,">|",false);
  int fill=durationMs?(int)((unsigned long long)progress()*306/durationMs):0;
  rect(b,7,236,306,2,GRAY);if(fill)rect(b,7,236,fill,2,GREEN);

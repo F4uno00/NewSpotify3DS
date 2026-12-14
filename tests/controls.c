@@ -92,11 +92,13 @@ int main(void){
  strcpy(token,"unit");
  assert(loadView(HOME,0)&&unlocked);
  onlineDraw();
+ assert(liveTouch(60,213)&&!liveTouch(152,213)&&!liveTouch(60,199));
  touch=(touchPosition){120,174};onlineInput(KEY_TOUCH);assert(indexOnPage==2);
  trackChange("aaaaaaaaaaaaaaaaaaaaaa");trackChange("bbbbbbbbbbbbbbbbbbbbbb");assert(toastUntil>tick);
  onlineInput(KEY_R);assert(view==FIND&&calls==1);
  onlineInput(KEY_R);assert(view==NOW&&!strcmp(last,"player"));
  onlineDraw();assert(progress()==2000&&volume==45);
+ assert(!liveTouch(60,213));
  touch=(touchPosition){135,212};onlineInput(KEY_TOUCH);assert(fullPlayer);
  onlineInput(KEY_TOUCH);assert(!fullPlayer);
  touch=(touchPosition){160,42};onlineInput(KEY_TOUCH);assert(fullPlayer);onlineDraw();

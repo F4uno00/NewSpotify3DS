@@ -3,7 +3,7 @@
 enum { LIVE_COUNT=8, LIVE_BYTES=9600 };
 static ndspWaveBuf liveWave[LIVE_COUNT];
 static u8 *liveData;
-static int liveSlot,liveUsed,liveQueued;
+static int liveSlot,liveUsed,liveQueued,livePeak;
 static bool liveCancel,liveExit;
 static bool pollLive(void){
  if(liveCancel)return false;
@@ -32,21 +32,57 @@ static size_t liveWrite(char *p,size_t width,size_t count,void *arg){
   if(n>left)n=left;
   memcpy(dst+liveUsed,p,n);liveUsed+=n;left-=n;p+=n;
   if(liveUsed==LIVE_BYTES){
+   for(int i=0;i<LIVE_BYTES/2;i++){
+    int level=abs((int)((s16*)dst)[i]);if(level>livePeak)livePeak=level;
+   }
    *buf=(ndspWaveBuf){.data_vaddr=dst,.nsamples=LIVE_BYTES/4};
    DSP_FlushDataCache(dst,LIVE_BYTES);
    ndspChnWaveBufAdd(2,buf);
    liveSlot=(liveSlot+1)%LIVE_COUNT;liveUsed=0;
    if(++liveQueued==4){
     ndspChnSetPaused(2,false);
-    waitUI("Spotify   /   3DS     B   Stop");
+    waitUI("Audio 3DS   /   B   Stop");
    }
   }
  }
  return len;
 }
+static void liveChannel(void){
+ ndspChnReset(2);ndspChnSetRate(2,24000);
+ ndspChnSetFormat(2,NDSP_FORMAT_STEREO_PCM16);
+ float mix[12]={1.0f,1.0f};ndspChnSetMix(2,mix);
+ ndspChnSetPaused(2,false);
+}
+static void liveResult(void){
+ u8 *b=gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,NULL,NULL);
+ rect(b,0,0,320,240,INK);
+ label(b,12,16,"Audio 3DS   /   1.7.2",GREEN,1,310);
+ rawLabel(b,12,61,message,WHITE,0,315);
+ char stats[64];snprintf(stats,sizeof stats,"PCM %d KB    Peak %d",liveQueued*LIVE_BYTES/1024,livePeak);
+ rawLabel(b,12,99,stats,GRAY,0,310);
+ if(ready)label(b,12,145,"Y   Test audio locale",GREEN,0,310);
+ box(b,8,183,304,45,"B   Indietro",true);flushUI();
+ while(aptMainLoop()){
+  hidScanInput();u32 k=hidKeysDown();
+  if(k&(KEY_B|KEY_START|KEY_TOUCH))return;
+  if((k&KEY_Y)&&ready){
+   s16 *tone=linearAlloc(LIVE_BYTES);
+   if(tone){
+    for(int i=0;i<LIVE_BYTES/4;i++)tone[2*i]=tone[2*i+1]=(s16)(3000*sin(6.28318530718*440*i/24000));
+    ndspWaveBuf waveTest={.data_vaddr=tone,.nsamples=LIVE_BYTES/4,.looping=true};
+    liveChannel();DSP_FlushDataCache(tone,LIVE_BYTES);ndspChnWaveBufAdd(2,&waveTest);
+    for(int j=0;j<24;j++)gspWaitForVBlank();
+    ndspChnWaveBufClear(2);ndspChnReset(2);linearFree(tone);
+   }
+  }
+  gspWaitForVBlank();
+ }
+ liveExit=true;
+}
 static void playLive(void){
+ liveCancel=liveExit=false;livePeak=liveQueued=0;
  Card *c=&cards[indexOnPage];
- if(!itemCount||!c->play||collection(view)||view==PROFILE||view==DEVICES||strlen(c->id)!=22){
+ if(!itemCount||collection(view)||view==PROFILE||view==DEVICES||strlen(c->id)!=22){
   strcpy(message,"Seleziona un brano Spotify");return;
  }
  if(!audio()){error=0;strcpy(message,"DSP non disponibile");return;}
@@ -57,11 +93,10 @@ static void playLive(void){
   free(pool);strcpy(message,"Memoria / Wi-Fi");return;
  }
  showLink=false;message[0]=0;onlineDraw();
- waitUI("Spotify Premium...   B   Stop");
+ waitUI("Connessione... B annulla");
  liveCancel=liveExit=false;liveSlot=liveUsed=liveQueued=0;
  memset(liveWave,0,sizeof liveWave);
- ndspChnReset(2);ndspChnSetRate(2,24000);
- ndspChnSetFormat(2,NDSP_FORMAT_STEREO_PCM16);
+ liveChannel();
  ndspChnSetPaused(2,true);
  char request[66];memcpy(request,token,43);memcpy(request+43,c->id,22);request[65]=0;
  long status=0;CURLcode result=CURLE_FAILED_INIT;
@@ -96,7 +131,7 @@ static void playLive(void){
  ndspChnWaveBufClear(2);ndspChnReset(2);linearFree(liveData);liveData=NULL;
  socExit();free(pool);
  if(liveCancel)strcpy(message,"Stop 3DS");
- else if(status==428||status==401)strcpy(message,"Profilo > Disconnetti e rifai login");
+ else if(status==428||status==401)snprintf(message,sizeof message,"%ld   Rifai il login dal Profilo",status);
  else if(status==424)strcpy(message,"Spotify Web Player non pronto (424)");
  else if(status==403)strcpy(message,"Spotify ha negato Play (403)");
  else if(status==429)strcpy(message,"Player occupato, riprova (429)");
