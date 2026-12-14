@@ -78,47 +78,12 @@ static void search(void){
  if(swkbdInputText(&kb,result,sizeof result)==SWKBD_BUTTON_CONFIRM)
   snprintf(query,sizeof query,"%s",result);
 }
-static int fd=-1,pin;
-static void *pool;
-static char statusLine[48]="Wi-Fi non disponibile",cloud[3][32];
-static void disconnectPC(void){
- if(fd>=0){closesocket(fd);fd=-1;}
- if(pool){socExit();free(pool);pool=NULL;}
-}
-static void openPC(void){
- disconnectPC();
- strcpy(statusLine,"Wi-Fi non disponibile");
- pool=memalign(4096,0x100000);
- if(!pool)return;
- if(R_FAILED(socInit(pool,0x100000))){free(pool);pool=NULL;return;}
- struct in_addr ip={.s_addr=gethostid()};
- if(!ip.s_addr)return;
- fd=socket(AF_INET,SOCK_DGRAM,0);
- struct sockaddr_in addr={.sin_family=AF_INET,.sin_port=htons(43830),.sin_addr.s_addr=INADDR_ANY};
- if(fd<0||bind(fd,(struct sockaddr*)&addr,sizeof addr)<0||fcntl(fd,F_SETFL,O_NONBLOCK)<0){
-  disconnectPC();return;
- }
- pin=100000+(int)(svcGetSystemTick()%900000);
- snprintf(statusLine,sizeof statusLine,"%s   PIN %06d",inet_ntoa(ip),pin);
-}
-static void receivePC(void){
- if(fd<0)return;
- char data[109],head[12];
- int n=recv(fd,data,sizeof data,0);
- snprintf(head,sizeof head,"NS3:%06d:",pin);
- if(n!=107||memcmp(data,head,11))return;
- for(int j=0;j<3;j++){
-  char *p=data+11+j*32;
-  for(int i=0;i<31;i++)cloud[j][i]=p[i]>=32&&p[i]<=126?p[i]:0;
- }
- strcpy(statusLine,"Spotify / playlist dal PC");
- disconnectPC();
-}
+#include "pair.h"
 static void navigate(int page){
- if(tab==3)disconnectPC();
+ if(tab==3)disconnectPair();
  tab=page;
  if(tab==1)search();
- if(tab==3)openPC();
+ if(tab==3)startPair();
 }
 
 static int position(void){return loaded?(offset+ndspChnGetSamplePos(0))%COUNT:0;}
@@ -157,7 +122,8 @@ static void draw(void){
  }else label(b,13,38,tab==3?statusLine:tab==2?"Preferiti   /   X per modificare":*query?query:"Tocca Cerca per scrivere",GREEN,0,310);
  listRows();
  if(tab==3){
-  for(int i=0;i<3;i++)label(b,14,68+i*32,*cloud[0]?cloud[i]:(const char*[]){"Apri il programma sul PC","Inserisci IP e PIN su rete fidata","Tocca Wi-Fi per riprovare"}[i],WHITE,0,308);
+  if(ticket[0])showPair(t);
+  for(int i=0;i<3;i++)label(b,14,68+i*32,*cloud[0]?cloud[i]:(const char*[]){"1   Scansiona il QR sul telefono","2   Digita il codice e autorizza","3   Premi Y per ricevere le playlist"}[i],WHITE,0,308);
  }else if(!nr)label(b,16,96,tab==1?"Nessun brano trovato":tab==2?"Tocca + per salvare un brano":"Riproduci un brano per iniziare",GRAY,0,308);
  for(int i=0;i<nr;i++){
   int j=rows[i],y=62+i*34;

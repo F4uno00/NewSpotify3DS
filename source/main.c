@@ -100,19 +100,19 @@ int main(void){
   else if(k&(KEY_R|KEY_RIGHT|KEY_DOWN))selectSong(song+1);
   else if(k&KEY_TOUCH)touch();
   else if(k&KEY_X)favorite(song);
-  else if(k&KEY_Y)navigate(1);
+  else if(k&KEY_Y){if(tab==3)checkPair();else navigate(1);}
   else if(k&KEY_B)navigate(0);
-  if(tab==3)receivePC();
+
   if(R_FAILED(error)){
    consoleInit(GFX_TOP,NULL);
-   printf("NewSpotify3DS 0.3.0\nAudio DSP non disponibile: %08lX\nSTART: esci\n",(unsigned long)error);
+   printf("NewSpotify3DS 0.4.0\nAudio DSP non disponibile: %08lX\nSTART: esci\n",(unsigned long)error);
    while(aptMainLoop()){hidScanInput();if(hidKeysDown()&KEY_START)break;gspWaitForVBlank();}
    break;
   }
   if(k||frame++%4==0)draw();
   gspWaitForVBlank();
  }
- disconnectPC();
+ disconnectPair();
  if(ready){ndspChnWaveBufClear(0);ndspExit();linearFree(pcm);}
  gfxExit();return 0;
 }

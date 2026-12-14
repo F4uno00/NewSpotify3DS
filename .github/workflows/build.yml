@@ -9,10 +9,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install tools
-        run: dkp-pacman -S --needed --noconfirm 3ds-dev
+        run: dkp-pacman -S --needed --noconfirm 3ds-dev 3ds-curl
       - name: Compile
         run: |
-          /opt/devkitpro/devkitARM/bin/arm-none-eabi-gcc -specs=3dsx.specs -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft -O2 -I/opt/devkitpro/libctru/include source/main.c -L/opt/devkitpro/libctru/lib -lctru -lm -o NewSpotify3DS.elf
+          /opt/devkitpro/devkitARM/bin/arm-none-eabi-gcc -specs=3dsx.specs -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft -O2 -I/opt/devkitpro/portlibs/3ds/include -I/opt/devkitpro/libctru/include source/main.c -L/opt/devkitpro/libctru/lib -L/opt/devkitpro/portlibs/3ds/lib -lcurl -lmbedtls -lmbedx509 -lmbedcrypto -lz -lctru -lm -o NewSpotify3DS.elf
           /opt/devkitpro/tools/bin/3dsxtool NewSpotify3DS.elf NewSpotify3DS.3dsx
       - name: Install makerom
         run: |
@@ -24,7 +24,7 @@ jobs:
       - name: Package CIA
         run: |
           command -v makerom
-          makerom -f cia -o NewSpotify3DS.cia -elf NewSpotify3DS.elf -rsf packaging/app.rsf -target t -major 0 -minor 3 -micro 0 -exefslogo -icon packaging/icon.icn -banner packaging/banner.bnr
+          makerom -f cia -o NewSpotify3DS.cia -elf NewSpotify3DS.elf -rsf packaging/app.rsf -target t -major 0 -minor 4 -micro 0 -exefslogo -icon packaging/icon.icn -banner packaging/banner.bnr
           test -s NewSpotify3DS.cia
           sha256sum NewSpotify3DS.cia
       - uses: actions/upload-artifact@v4
