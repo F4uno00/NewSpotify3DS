@@ -24,6 +24,8 @@ static unsigned long long tick;
 #define disconnectPair()
 #define startPair()
 #define remove(...) 0
+#define lowPower() 0
+#define tr(s) (s)
 #define label(...)
 static u8 fb[2];
 #define gfxGetFramebuffer(which,...) (fb+(which)-GFX_TOP)

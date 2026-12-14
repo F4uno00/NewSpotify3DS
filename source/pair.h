@@ -3,9 +3,15 @@
 #define TRUST "sdmc:/3ds/NewSpotify3DS/isrg.pem"
 #define BASE "https://srv1397421.hstgr.cloud/pair/"
 static char ticket[53],statusLine[48],reply[122880];
+#define BUILD_LIMIT (8*1024*1024)
+static u8 *updateBuffer;
 static size_t received;
 static size_t collect(char *s,size_t size,size_t count,void *user){
  size_t len=size*count;
+ if(updateBuffer){
+  if(len>BUILD_LIMIT-received)return 0;
+  memcpy(updateBuffer+received,s,len);received+=len;return len;
+ }
  if(len>=sizeof reply-received)return 0;
  memcpy(reply+received,s,len);
  received+=len; reply[received]=0;
@@ -33,7 +39,7 @@ static long postPair(const char *url,const char *body){
    curl_easy_setopt(c,CURLOPT_SSL_VERIFYPEER,1L);
    curl_easy_setopt(c,CURLOPT_SSL_VERIFYHOST,2L);
    curl_easy_setopt(c,CURLOPT_NOSIGNAL,1L);
-   curl_easy_setopt(c,CURLOPT_TIMEOUT,20L);
+   curl_easy_setopt(c,CURLOPT_TIMEOUT,updateBuffer?180L:20L);
    curl_easy_setopt(c,CURLOPT_WRITEFUNCTION,collect);
    CURLcode result=curl_easy_perform(c);
    if(result==CURLE_OK)curl_easy_getinfo(c,CURLINFO_RESPONSE_CODE,&code);
@@ -48,7 +54,7 @@ static long postPair(const char *url,const char *body){
 static void disconnectPair(void){memset(ticket,0,sizeof ticket);}
 static void startPair(void){
  disconnectPair();
- long code=postPair(BASE "start","v=5");
+ long code=postPair(BASE "start","v=6");
  if(code==200&&received==52&&reply[8]==':'&&strspn(reply,"0123456789")==8){
   memcpy(ticket,reply,53);
   snprintf(statusLine,sizeof statusLine,"Codice: %.8s    /    5 minuti",ticket);

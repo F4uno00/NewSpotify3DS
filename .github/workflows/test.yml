@@ -22,6 +22,7 @@ jobs:
           node test-v3.mjs
           node test-v4.mjs
           node test-v5.mjs
+          node test-v6.mjs
       - name: Test streaming decoder and timed lyrics
         run: |
           if ! command -v ffmpeg; then sudo apt-get update && sudo apt-get install -y ffmpeg; fi

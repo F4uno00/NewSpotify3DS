@@ -4,6 +4,7 @@
 #define DR_MP3_IMPLEMENTATION
 #include "../vendor/dr_mp3.h"
 #include "lrc.h"
+#include "eq.h"
 #define MUSIC "sdmc:/music/"
 enum { CHUNK=4096, RING=4, MAXFILES=256 };
 static char files[MAXFILES][256],mpStatus[50];
@@ -56,7 +57,7 @@ static void mpPlay(int id){
  if(decoder.totalPCMFrameCount!=DRMP3_UINT64_MAX)
   mpLength=decoder.totalPCMFrameCount*1000ULL/decoder.sampleRate;
  strcpy(path+strlen(path)-3,"lrc");readLrc(path);
- decoded=producer=0;currentFile=id;mpActive=true;mpStatus[0]=0;
+ resetEQ();decoded=producer=0;currentFile=id;mpActive=true;mpStatus[0]=0;
 }
 static void mpPump(void){
  if(!mpActive||mpPaused)return;
@@ -70,6 +71,7 @@ static void mpPump(void){
   s16 *dst=samples+producer*CHUNK*2;
   u32 frames=drmp3_read_pcm_frames_s16(&decoder,CHUNK,dst);
   if(!frames){mpEnd=true;break;}
+  equalize(dst,frames,decoder.channels,decoder.sampleRate);
   DSP_FlushDataCache(dst,frames*decoder.channels*sizeof(s16));
   *buf=(ndspWaveBuf){.data_vaddr=dst,.nsamples=frames};
   firstSample[producer]=decoded;decoded+=frames;

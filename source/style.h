@@ -1,33 +1,39 @@
 #pragma once
 #include <stdlib.h>
+#include "eq.h"
 #define CFG "sdmc:/3ds/NewSpotify3DS/options.bin"
-static u8 options[4]={1,1,1,1};
-static bool updateChecked,ptmReady;
+static u8 options[6]={1,1,1,1,0,0};
+static bool newer,updateChecked,ptmReady;
 static char versionNote[45]="Non verificato";
 static void prefsLoad(void){
  FILE *f=fopen(CFG,"rb");
- if(f){u8 data[4];if(fread(data,1,4,f)==4)for(int i=0;i<4;i++)options[i]=!!data[i];fclose(f);}
+ if(f){
+  u8 data[9];size_t n=fread(data,1,9,f);fclose(f);
+  for(unsigned i=0;i<6&&i<n;i++)options[i]=!!data[i];
+  if(n==9)for(int i=0;i<3;i++)bands[i]=data[i+6]<=4?data[i+6]:2;
+ }
+ english=options[4];
  ptmReady=R_SUCCEEDED(ptmuInit());
  mkdir("sdmc:/3ds",0777);
  mkdir("sdmc:/3ds/NewSpotify3DS",0777);
  mkdir("sdmc:/3ds/NewSpotify3DS/lyrics",0777);
 }
-static void toggleOption(int i){
- options[i]^=1;
+static void writeOptions(void){
+ english=options[4];
  FILE *f=fopen(CFG,"wb");
  if(!f){strcpy(versionNote,"SD non scrivibile");return;}
- bool ok=fwrite(options,1,4,f)==4;
+ bool ok=fwrite(options,1,6,f)==6&&fwrite(bands,1,3,f)==3;
  if(fclose(f)||!ok)strcpy(versionNote,"Errore salvataggio SD");
 }
 static void checkRelease(char *notice){
- updateChecked=true;
+ updateChecked=true;newer=false;
  long response=postPair(BASE "version","");
  int major,minor,patch;
  if(response==200&&sscanf(reply,"%3d.%3d.%3d",&major,&minor,&patch)==3){
-  if(major>0||minor>7||(minor==7&&patch>0)){
-   snprintf(versionNote,sizeof versionNote,"Nuova versione: %.12s su GitHub",reply);
+  if(major>0||minor>8||(minor==8&&patch>0)){
+   newer=true;snprintf(versionNote,sizeof versionNote,"Nuova versione: %.12s su GitHub",reply);
    strcpy(notice,versionNote);
-  }else strcpy(versionNote,"0.7.0 aggiornata");
+  }else strcpy(versionNote,"0.8.0 aggiornata");
  }else strcpy(versionNote,"Verifica non disponibile");
  memset(reply,0,sizeof reply);
 }

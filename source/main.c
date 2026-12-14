@@ -71,9 +71,13 @@ static void rect(u8 *p,int x,int y,int w,int h,u32 rgb){
   q[0]=rgb;q[1]=rgb>>8;q[2]=rgb>>16;
  }
 }
+#define NS_DEVICE
+#include "language.h"
 #include "player.h"
 #include "style.h"
+static bool lowPower(void){return options[5];}
 #include "online.h"
+#include "update.h"
 #include "extras.h"
 int main(void){
  gfxInitDefault();
@@ -104,7 +108,8 @@ int main(void){
    if(!unlocked)panel=BASIC;
    if(panel!=BASIC){
     if(k)extraInput(k);
-    if(panel==LOCAL)mpPump();
+    if(restartRequired)break;
+    if(panel==LOCAL||panel==EQ)mpPump();
     if(panel==VERSES){
      if(!k&&options[3])autoSync();
      if(unlocked)syncedText();
@@ -121,7 +126,7 @@ int main(void){
    if(!unlocked)panel=BASIC;
    if(unlocked&&!updateChecked&&options[2])checkRelease(message);
    if(!demo){
-    if(k||frame++%10==0){if(panel==BASIC)onlineDraw();else extraDraw();}
+    if(k||frame++%(lowPower()?30:10)==0){if(panel==BASIC)onlineDraw();else extraDraw();}
     gspWaitForVBlank();continue;
    }
    k=0;
@@ -140,14 +145,14 @@ int main(void){
   if(!demo){onlineDraw();continue;}
   if(R_FAILED(error)){
    consoleInit(GFX_TOP,NULL);
-   printf("NewSpotify3DS 0.7.0\nAudio DSP non disponibile: %08lX\nSTART: esci\n",(unsigned long)error);
+   printf("NewSpotify3DS 0.8.0\nAudio DSP non disponibile: %08lX\nSTART: esci\n",(unsigned long)error);
    while(aptMainLoop()){hidScanInput();if(hidKeysDown()&KEY_START)break;gspWaitForVBlank();}
    break;
   }
-  if(k||frame++%4==0)draw();
+  if(k||frame++%(lowPower()?12:4)==0)draw();
   gspWaitForVBlank();
  }
- mpStop();
+ discardUpdate();mpStop();
  if(samples)linearFree(samples);
  if(ptmReady)ptmuExit();
  disconnectPair();

@@ -24,6 +24,11 @@ static void ndspChnWaveBufAdd(int id,ndspWaveBuf *buf){
 }
 #include "../source/mp3.h"
 int main(void){
+ int16_t probe[]={24000,-24000};
+ equalize(probe,1,2,44100);assert(probe[0]==24000&&probe[1]==-24000);
+ memset(bands,4,3);equalize(probe,1,2,44100);
+ assert(probe[0]==32767&&probe[1]==-32768);
+ memset(bands,2,3);resetEQ();
  FILE *f=fopen(MUSIC "test.lrc","wb");assert(f);
  fputs("[offset:50]\n[00:00.15][00:00.650]Sample\n[00:00.4]Middle\n",f);fclose(f);
  scanMusic();assert(fileCount==1);

@@ -25,10 +25,10 @@ export function library(dir,request){
    return JSON.parse(Buffer.concat([d.update(b.subarray(12,-16)),d.final()]));
   }catch{fail(401)}
  }
- function issue(token,modern=false,editable=false){
+ function issue(token,modern=false,editable=false,manager=false){
   if(!token.access_token||!token.refresh_token)fail(401);
   const key=randomBytes(32).toString('base64url');
-  save(key,{editable,modern,access:token.access_token,refresh:token.refresh_token,exp:Date.now()+token.expires_in*1000});
+  save(key,{manager,editable,modern,access:token.access_token,refresh:token.refresh_token,exp:Date.now()+token.expires_in*1000});
   return key;
  }
  function expire(){
@@ -45,6 +45,7 @@ export function library(dir,request){
    if(cmd==='logout'){rmSync(filename(k),{force:true});return 'OK'}
    const session=load(k);
    if(['dashboard','save','unsave'].includes(cmd)&&!session.editable)fail(428);
+   if(['browse','create','rename','append','drop'].includes(cmd)&&!session.manager)fail(428);
    if(cmd==='recent'&&!session.modern)fail(428);
    if(Date.now()>session.exp-60000){
     const r=await request('https://accounts.spotify.com/api/token',{method:'POST',redirect:'error',signal:AbortSignal.timeout(6000),
@@ -61,6 +62,22 @@ export function library(dir,request){
      headers:{Authorization:'Bearer '+session.access,'Content-Type':'application/json'},body:JSON.stringify(data)});
     if(!r.ok)fail(r.status);
     return r.status===204||method!=='GET'?null:r.json();
+   }
+   if(['create','rename','append','drop'].includes(cmd)){
+    const name=cmd==='create'?arg.trim():arg.slice(23).trim();
+    if((cmd==='create'||cmd==='rename')&&(!name||name.length>60||/[\x00-\x1f]/.test(name)))fail(400);
+    if(cmd==='create'){
+     await api('me/playlists','POST',{name,public:false});return 'OK';
+    }
+    const pid=arg.slice(0,22);
+    if(!idOK(pid)||arg[22]!==':'||(cmd!=='rename'&&!idOK(name)))fail(400);
+    const path='playlists/'+pid;
+    const me=await api('me'),pl=await api(path+'?fields=owner(id),snapshot_id');
+    if(!me?.id||pl?.owner?.id!==me.id)fail(403);
+    if(cmd==='rename')await api(path,'PUT',{name});
+    else if(cmd==='append')await api(path+'/items','POST',{uris:['spotify:track:'+name]});
+    else await api(path+'/items','DELETE',{items:[{uri:'spotify:track:'+name}],snapshot_id:pl.snapshot_id});
+    return 'OK';
    }
    if(['save','unsave','enqueue'].includes(cmd)){
     if(!idOK(arg))fail(400);
@@ -99,7 +116,7 @@ export function library(dir,request){
     const p=await api('me/player/queue');
     const entries=p?.queue||[];
     rows=entries.slice(offset,offset+3).map(track);more=entries.length>offset+3;
-   }else if(cmd==='recent'||cmd==='dashboard'){
+   }else if(cmd==='recent'||cmd==='dashboard'||cmd==='browse'){
     const p=await api('me/player/recently-played?limit=50');
     rows=p.items.slice(offset,offset+3).map(x=>track(x.track));
     more=p.items.length>offset+3;
@@ -124,9 +141,16 @@ export function library(dir,request){
    }else if(cmd==='list'&&idOK(arg)){
     const p=await api('playlists/'+arg+'/items?'+params);
     rows=p.items.map(x=>track(x?.item??x?.track));more=!!p.next;
-   }else if(cmd==='search'&&arg.trim()){
-    const p=(await api('search?type=track&q='+encodeURIComponent(arg)+'&'+params)).tracks;
-    rows=p.items.map(track);more=!!p.next;
+   }else if(['search','artists','discs','mixes'].includes(cmd)&&arg.trim()){
+    const type={search:'track',artists:'artist',discs:'album',mixes:'playlist'}[cmd];
+    const p=(await api('search?type='+type+'&q='+encodeURIComponent(arg)+'&'+params))[type+'s'];
+    rows=p.items.filter(Boolean).map(x=>type==='track'?track(x):{type,id:x.id,title:x.name,images:x.images,
+     subtitle:type==='album'?x.artists?.map(a=>a.name).join(', '):type==='playlist'?x.owner?.display_name:x.genres?.join(', ')||'Spotify'});
+    more=!!p.next;
+   }else if(cmd==='discography'&&idOK(arg)){
+    const p=await api('artists/'+arg+'/albums?include_groups=album,single&'+params);
+    rows=p.items.map(x=>({type:'album',id:x.id,title:x.name,subtitle:x.release_date,images:x.images}));
+    more=!!p.next;
    }else if(cmd==='me'){
     const p=await api('me');
     rows=[{type:'user',id:p.id,title:p.display_name||p.id,subtitle:'Profilo Spotify',images:p.images}];

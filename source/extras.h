@@ -1,7 +1,12 @@
 #pragma once
 #include "mp3.h"
-enum { BASIC, TOOLS, CONFIG, LOCAL, VERSES, ASK_REMOVE };
+enum { BASIC, TOOLS, CONFIG, LOCAL, VERSES, ASK_REMOVE, EQ, MANAGE, CHOOSE, DROP, UPDATE_CIA, ADD_TRACK };
 static int panel,focus;
+static bool fromMusic;
+static char selectedSong[23];
+static const char *actions[]={"Coda Spotify","Aggiungi in coda","Salva nei preferiti","Togli dai preferiti","Testi Connect","MP3 dalla SD","Impostazioni","Demo locale","Playlist","Equalizzatore"};
+static const char *manage[]={"Crea privata","Rinomina","Aggiungi brano","Rimuovi brano"};
+static const char *settings[]={"Sfondo","Testi MP3","Avvisi","Sync Connect","English","Eco","Verifica","Installa CIA"};
 static char linkedId[23];
 static void showText(u8 *t,u32 ms){
  int current=currentLine(ms);
@@ -32,7 +37,7 @@ static void syncedText(void){
 }
 static void musicDraw(u8 *t,u8 *b){
  char str[72],stamp[16],length[16];clockText(stamp,mpTime);clockText(length,mpLength);
- label(t,18,11,"MP3    /    Scheda SD",GREEN,1,292);
+ label(t,18,11,"MP3    /    X   EQ",GREEN,1,292);
  label(t,18,47,mpActive?files[currentFile]:fileCount?files[cursor]:"/music/",WHITE,1,387);
  if(mpActive&&lineCount&&options[1])showText(t,mpTime);
  else label(t,18,112,*mpStatus?mpStatus:mpPaused?"In pausa":mpActive?"Riproduzione locale":"A   Riproduci",GRAY,1,392);
@@ -51,7 +56,7 @@ static void extraDraw(void){
  backdrop(t,itemCount&&cards[indexOnPage].art?cards[indexOnPage].pixels:NULL);
  rect(b,0,0,320,240,INK);statusBar(t);
  if(panel==LOCAL){musicDraw(t,b);flushUI();return;}
- label(t,16,11,"NewSpotify 3DS   /   0.7.0",GREEN,1,290);
+ label(t,16,11,"NewSpotify 3DS   /   0.8.0",GREEN,1,290);
  label(t,16,46,itemCount?cards[indexOnPage].title:"Spotify",WHITE,1,392);
  if(panel==VERSES){
   showText(t,progress());
@@ -61,32 +66,40 @@ static void extraDraw(void){
   label(b,14,104,linkedId,WHITE,0,310);
   label(b,14,126,"Usa questo ID seguito da .lrc",GRAY,0,310);
   box(b,10,180,300,44,"B   Torna a Connect",true);
- }else if(panel==ASK_REMOVE){
-  label(b,12,39,"Rimuovere il brano dai preferiti?",WHITE,1,311);
-  box(b,10,100,145,48,"A   Rimuovi",true);box(b,161,100,149,48,"B   Annulla",false);
- }else if(panel==CONFIG){
-  label(t,16,110,versionNote,WHITE,1,390);
-  label(t,16,158,"Le opzioni sono salvate sulla SD",GRAY,0,390);
-  const char *names[]={"Sfondo da copertina","Testi MP3","Aggiornamenti automatici","Sincronizza Connect","Controlla versione"};
-  for(int i=0;i<5;i++){
-   char s[56];snprintf(s,sizeof s,"%s   %s",names[i],i==4?"":options[i]?"ON":"OFF");
-   box(b,9,8+i*40,302,36,s,focus==i);
+ }else if(panel==ASK_REMOVE||panel==DROP||panel==UPDATE_CIA||panel==ADD_TRACK){
+  label(b,12,39,panel==DROP?"Rimuovere tutte le copie?":panel==UPDATE_CIA?versionNote:panel==ADD_TRACK?"Aggiungere alla playlist?":"Rimuovere dai preferiti?",WHITE,1,311);
+  label(b,12,68,panel==DROP?heading:panel==UPDATE_CIA?"Non spegnere durante la scrittura":itemCount?cards[indexOnPage].title:"",GRAY,0,311);
+  box(b,10,100,145,48,"A   OK",true);box(b,161,100,149,48,"B   Annulla",false);
+ }else if(panel==EQ){
+  label(t,16,112,"MP3   /   EQ",GREEN,1,380);
+  for(int i=0;i<3;i++){
+   char line[48];snprintf(line,sizeof line,"%s     %+d dB",tr((const char*[]){"Bassi","Medi","Alti"}[i]),3*(bands[i]-2));
+   box(b,6,9+i*52,46,46,"-",false);box(b,56,9+i*52,208,46,line,i==focus);box(b,268,9+i*52,46,46,"+",false);
   }
-  label(b,14,214,"B   Indietro",GRAY,0,305);
+  box(b,6,170,308,36,"A   Reset",false);
+ }else if(panel==CHOOSE){
+  label(t,16,110,"Scegli playlist",GREEN,1,390);
+  label(b,12,12,"L / R    Pagine",GRAY,0,310);
+  for(int i=0;i<itemCount;i++)box(b,6,40+i*52,308,48,cards[i].title,i==indexOnPage);
+  if(!itemCount)label(b,12,60,"Pagina vuota",GRAY,0,310);
  }else{
-  label(t,16,108,"Scegli un'azione",WHITE,1,390);
-  label(t,16,138,"I preferiti modificano la libreria Spotify",GRAY,0,391);
-  label(t,16,188,*message?message:"SELECT   Chiudi menu",GREEN,0,390);
-  const char *actions[]={"Coda Spotify","Aggiungi in coda","Salva nei preferiti","Togli dai preferiti","Testi Connect","MP3 dalla SD","Impostazioni","Demo locale"};
-  for(int i=0;i<8;i++)box(b,5+(i%2)*157,9+(i/2)*49,152,44,actions[i],i==focus);
-  label(b,12,213,"A   Scegli       B   Chiudi",GRAY,0,315);
+  bool cfg=panel==CONFIG,edit=panel==MANAGE;
+  label(t,16,108,cfg?versionNote:edit?"Playlist":"Scegli un'azione",WHITE,1,390);
+  label(t,16,143,cfg?"Le opzioni sono salvate sulla SD":edit?"Solo playlist personali":"SELECT   Chiudi menu",GRAY,0,391);
+  label(t,16,188,message,GREEN,0,390);
+  int pitch=panel==TOOLS?39:49;
+  for(int i=0;i<(cfg?8:edit?4:10);i++){
+   char str[48];snprintf(str,sizeof str,"%s%s",tr(cfg?settings[i]:edit?manage[i]:actions[i]),cfg&&i<6?(options[i]?" ON":" OFF"):"");
+   box(b,5+(i%2)*157,9+(i/2)*pitch,152,pitch-4,str,i==focus);
+  }
  }
+ if(panel==TOOLS||panel==EQ||panel==CHOOSE||panel==CONFIG||panel==MANAGE)label(b,14,214,"B   Indietro",GRAY,0,305);
  flushUI();
 }
 static void editTrack(int id){
  Card *c=&cards[indexOnPage];
  panel=BASIC;
- if(!itemCount||!c->id[0]||view==PROFILE||view==PLAYLISTS||view==ALBUMS||view==DEVICES||(!c->play&&id==1)){strcpy(message,"Seleziona prima un brano Spotify");return;}
+ if(!itemCount||!c->id[0]||view==PROFILE||collection(view)||view==DEVICES||(!c->play&&id==1)){strcpy(message,"Seleziona prima un brano Spotify");return;}
  if(id==3){panel=ASK_REMOVE;return;}
  waitUI("Spotify...");
  if(callApi(id==1?"enqueue":id==2?"save":"unsave",c->id,0)){
@@ -94,14 +107,46 @@ static void editTrack(int id){
   strcpy(message,id==1?"Aggiunto in coda":id==2?"Salvato nei preferiti":"Rimosso dai preferiti");
  }
 }
+static void playlistAction(int action){
+ Card *c=&cards[indexOnPage];
+ panel=BASIC;
+ char arg[96];
+ if(action<2){
+  const char *id=view==TRACKS?playlist:(view==PLAYLISTS||view==MIXES)&&itemCount?c->id:"";
+  if(action&&!*id){strcpy(message,"Seleziona una playlist");return;}
+  static SwkbdState kb;
+  char name[61]={0};
+  swkbdInit(&kb,SWKBD_TYPE_NORMAL,2,60);
+  swkbdSetHintText(&kb,tr("Nome playlist"));
+  if(swkbdInputText(&kb,name,sizeof name)!=SWKBD_BUTTON_CONFIRM||!*name)return;
+  snprintf(arg,sizeof arg,"%s%s%s",id,action?":":"",name);
+  waitUI("Spotify...");
+  if(callApi(action?"rename":"create",arg,0))loadView(PLAYLISTS,0);
+ }else if(action==4||action==5){
+  snprintf(arg,sizeof arg,"%s:%s",action==4?playlist:c->id,selectedSong);
+  waitUI("Spotify...");
+  if(callApi(action==4?"drop":"append",arg,0)){
+   if(action==4)loadView(TRACKS,0);
+   else strcpy(message,"Aggiunto alla playlist");
+  }
+ }else if(!itemCount||!*c->id||collection(view)||view==PROFILE||view==DEVICES||(action==3&&view!=TRACKS)){
+  strcpy(message,action==3?"Apri il brano nella playlist":"Seleziona prima un brano Spotify");
+ }else{
+  strcpy(selectedSong,c->id);
+  if(action==3)panel=DROP;
+  else if(loadView(PLAYLISTS,0))panel=CHOOSE;
+ }
+}
 static void extraInput(u32 k){
  touchPosition p={0};if(k&KEY_TOUCH)hidTouchRead(&p);
  int x=p.px,y=p.py;bool tap=k&KEY_TOUCH;
- if((k&(KEY_B|KEY_SELECT))||(tap&&((panel==LOCAL&&y<35&&x>=224)||(panel==VERSES&&y>=180)||(panel==CONFIG&&y>=208)||(panel==TOOLS&&y>=205)))){
+ if((k&(KEY_B|KEY_SELECT))||(tap&&((panel==LOCAL&&y<35&&x>=224)||(panel==VERSES&&y>=180)||((panel==CONFIG||panel==TOOLS||panel==EQ||panel==MANAGE||panel==CHOOSE)&&y>=208)))){
   if(panel==LOCAL){mpStop();linkedId[0]=0;}
-  panel=panel==CONFIG?TOOLS:BASIC;focus=0;return;
+  if(panel==UPDATE_CIA)discardUpdate();
+  panel=panel==EQ&&fromMusic?LOCAL:panel==CONFIG||panel==MANAGE||panel==EQ?TOOLS:BASIC;focus=0;return;
  }
  if(panel==LOCAL){
+  if(k&KEY_X){fromMusic=true;focus=0;panel=EQ;return;}
   if(!fileCount)return;
   if(k&KEY_UP)cursor=(cursor+fileCount-1)%fileCount;
   else if(k&KEY_DOWN)cursor=(cursor+1)%fileCount;
@@ -114,20 +159,51 @@ static void extraInput(u32 k){
   return;
  }
  if(panel==VERSES){if(k&KEY_ZL)remoteControl("previous","");else if(k&KEY_ZR)remoteControl("next","");else if(k&KEY_A)activate();return;}
- if(panel==ASK_REMOVE){
-  if((k&KEY_A)||(tap&&x<157&&y>=100&&y<148))editTrack(4);
-  else panel=BASIC;
+ if(panel==ASK_REMOVE||panel==UPDATE_CIA||panel==DROP||panel==ADD_TRACK){
+  if(tap&&y>=100&&y<148&&x>=161){discardUpdate();panel=BASIC;return;}
+  if(!(k&KEY_A)&&!(tap&&x<157&&y>=100&&y<148))return;
+  if(panel==UPDATE_CIA){installUpdate();panel=CONFIG;focus=0;}
+  else if(panel==ASK_REMOVE)editTrack(4);
+  else playlistAction(panel==DROP?4:5);
   return;
  }
- int count=panel==CONFIG?5:8,step=panel==CONFIG?1:2;
- if(k&KEY_UP)focus=(focus+count-step)%count;
- else if(k&KEY_DOWN)focus=(focus+step)%count;
+ if(panel==CHOOSE){
+  if(k&KEY_L)turnPage(-1);
+  else if(k&KEY_R)turnPage(1);
+  else if(itemCount){
+   if(k&KEY_UP)indexOnPage=(indexOnPage+itemCount-1)%itemCount;
+   else if(k&KEY_DOWN)indexOnPage=(indexOnPage+1)%itemCount;
+   else if(k&KEY_A)panel=ADD_TRACK;
+   else if(tap&&y>=40&&(y-40)/52<itemCount){indexOnPage=(y-40)/52;panel=ADD_TRACK;}
+  }
+  return;
+ }
+ if(panel==EQ){
+  if(k&KEY_UP)focus=(focus+2)%3;
+  else if(k&KEY_DOWN)focus=(focus+1)%3;
+  else{
+   if(tap&&y>=9&&y<165)focus=(y-9)/52;
+   if((k&KEY_A)||(tap&&y>=170))memset(bands,2,3);
+   else if(((k&KEY_LEFT)||(tap&&x<52))&&bands[focus])bands[focus]--;
+   else if(((k&KEY_RIGHT)||(tap&&x>=268))&&bands[focus]<4)bands[focus]++;
+   resetEQ();writeOptions();
+  }
+  return;
+ }
+ int count=panel==CONFIG?8:panel==MANAGE?4:10,pitch=panel==TOOLS?39:49;
+ if(k&KEY_UP)focus=(focus+count-2)%count;
+ else if(k&KEY_DOWN)focus=(focus+2)%count;
  else if(k&KEY_LEFT)focus=(focus+count-1)%count;
  else if(k&KEY_RIGHT)focus=(focus+1)%count;
- else if(tap&&panel==CONFIG&&y>=8&&y<208)focus=(y-8)/40;
- else if(tap&&panel==TOOLS&&y>=9&&y<205)focus=2*((y-9)/49)+(x>=160);
+ else if(tap&&y>=9&&y<9+pitch*count/2)focus=2*((y-9)/pitch)+(x>=160);
  else if(!(k&KEY_A))return;
- if(panel==CONFIG){if(focus==4){waitUI("Controllo versione...");checkRelease(message);}else toggleOption(focus);return;}
+ if(!(k&KEY_A)&&!tap)return;
+ if(panel==MANAGE){playlistAction(focus);return;}
+ if(panel==CONFIG){
+  if(focus<6){options[focus]^=1;writeOptions();}
+  else{waitUI("Controllo versione...");checkRelease(message);if(focus==7&&newer&&prepareUpdate())panel=UPDATE_CIA;}
+  return;
+ }
  int id=focus;focus=0;
  if(id==0){panel=BASIC;loadView(QUEUE,0);}
  else if(id<=3)editTrack(id);
@@ -136,5 +212,7 @@ static void extraInput(u32 k){
   if(loadView(NOW,0)&&itemCount){panel=VERSES;linkedId[0]=0;lineCount=0;syncedText();}
  }else if(id==5){panel=LOCAL;scanMusic();}
  else if(id==6)panel=CONFIG;
+ else if(id==8)panel=MANAGE;
+ else if(id==9){fromMusic=false;panel=EQ;}
  else {panel=BASIC;demo=true;tab=group=0;}
 }
