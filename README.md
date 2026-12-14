@@ -1,8 +1,12 @@
 # NewSpotify3DS
 
-**0.8.0 Alpha** per Nintendo 3DS e 2DS. App indipendente per controllare Spotify Connect e ascoltare i propri MP3 dalla scheda SD. La musica Spotify esce dal dispositivo scelto. Gli MP3 e la demo vengono riprodotti sulla console.
+**0.9.0 Alpha** per Nintendo 3DS e 2DS. App indipendente per controllare Spotify Connect e ascoltare i propri MP3 dalla scheda SD. La musica Spotify esce dal dispositivo scelto. Gli MP3 e la demo vengono riprodotti sulla console.
 
-## Accesso e aggiornamento dalla 0.7.0
+## Come passare dalla 0.8.0 alla 0.9.0
+
+Nel CIA apri **SELECT → Impostazioni → Verifica → Installa CIA**. Controlla che appaia **0.9.0** e conferma con **A**. Lascia la console alimentata, attendi la chiusura dell’app e riaprila da HOME. La sessione 0.8.0 resta valida. Se l’installazione fallisce, usa il [QR FBI](#installazione-con-qr-e-fbi) o copia il CIA sulla SD.
+
+## Primo accesso o aggiornamento da versioni precedenti alla 0.8.0
 
 1. Installa il CIA con FBI. Verifica Wi-Fi, data e ora. Se compare **Nuovi permessi**, premi **X** per sostituire la vecchia sessione. Spotify chiederà di consentire anche le modifiche alle playlist pubbliche e private.
 2. Inquadra il QR sullo schermo superiore con il telefono o apri [Pair](https://srv1397421.hstgr.cloud/pair/). Inserisci il codice entro cinque minuti e autorizza Spotify.
@@ -14,7 +18,9 @@ Le chiavi della sessione sulla SD in `/3ds/NewSpotify3DS/session.bin` sono perso
 
 Premi **SELECT** oppure tocca **Profilo → Menu**. Usa la croce direzionale e A oppure tocca un pulsante. B chiude il menu.
 
-- **Coda Spotify** mostra i prossimi elementi disponibili. Per aggiungere un brano, selezionalo prima nella libreria o in Cerca e scegli **Aggiungi in coda**. Il riordino e la rimozione non sono disponibili.
+- **Coda Spotify** mostra i prossimi elementi disponibili. Per aggiungere un brano, selezionalo prima nella libreria o in Cerca e scegli **Aggiungi in coda**. I brani già inviati a Spotify non si possono riordinare o rimuovere da qui.
+- **Prepara brano** aggiunge la selezione a una lista temporanea sul 3DS di massimo 24 brani. Apri **Coda locale**, seleziona con su/giù, sposta con L/R ed elimina con X. A invia a Spotify il primo brano, anche se ne hai selezionato un altro. Ripeti per inviare i successivi. La lista si svuota al logout o alla chiusura dell’app.
+- **Impostazioni → Tema** alterna Mint, Ocean, Iris e Amber. **Animazioni** attiva il movimento delle copertine nella vista standard. Eco lo sospende.
 - **Salva nei preferiti** modifica la libreria Spotify. **Togli dai preferiti** richiede conferma.
 - **MP3 dalla SD** elenca fino a 256 file direttamente in `/music/`, senza sottocartelle. Usa su/giù per scegliere, sinistra/destra per scorrere quattro file, A per avviare o mettere in pausa, ZL/ZR per cambiare brano e B per fermarti e uscire. Il lettore prosegue in ordine alfabetico.
 - **Testi Connect** mostra il testo sincronizzato del brano attivo se è presente il file LRC sulla SD. A controlla la pausa e ZL/ZR cambiano brano.
@@ -31,6 +37,10 @@ Usa testi che hai diritto di utilizzare in formato LRC UTF-8. Non vengono scaric
 ## Home e ricerca
 
 Nella scheda **Cerca** scegli Brani, Artisti, Album o Playlist. Premi Y per cambiare la ricerca. Apri un artista con A per esplorare la discografia, poi scegli un album e un brano. B torna al livello precedente.
+
+**Per te** propone una rotazione giornaliera di massimo 50 preferiti e fino a 50 ascolti recenti senza duplicati. Hanno la precedenza i preferiti che non compaiono nella cronologia. **Recenti** conserva anche le ripetizioni e mostra data e ora UTC. Apri un album per leggere data di uscita, tipo, numero di tracce, disco e durata dei brani.
+
+La console conserva fino a cinque pagine in RAM per 45 secondi. Tocca **Aggiorna** per rileggere i dati. Connect, dispositivi e coda Spotify restano esclusi dalla cache.
 
 Tocca **Recenti**, **Playlist**, **Preferiti** o **Album** sotto la barra principale. Recenti mostra fino a 50 ascolti. Preferiti mostra i brani salvati su Spotify. Seleziona un elemento per vedere la copertina, poi premi A per aprire la raccolta o avviare un singolo brano. Alcuni caratteri non latini ed emoji vengono sostituiti. Il server conserva in RAM fino a 80 copertine ridimensionate per dieci minuti.
 
@@ -58,7 +68,7 @@ Apri Spotify su un telefono, computer o altro dispositivo compatibile. Avvia un 
 | SELECT | Apri il menu delle azioni |
 | START | Esci mantenendo la sessione |
 
-[Versione 0.7.0 provata su console](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/5712bd35df65a76c660af936ce38a0ae359257dd/install/NewSpotify3DS.cia) · [Test automatici](https://github.com/F4uno00/NewSpotify3DS/actions/runs/49354710230)
+[Versione 0.8.0 provata su console](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/c4a0880553fe25f39ebd2fdb8d0add89029aa476/install/NewSpotify3DS.cia) · [Test automatici](https://github.com/F4uno00/NewSpotify3DS/actions/runs/49357123515)
 
 ## Installazione con QR e FBI
 
@@ -71,13 +81,13 @@ Bastano la console con FBI e una connessione Internet. Puoi visualizzare questa 
 
 ![Installa NewSpotify3DS alpha con FBI](docs/FBI.png)
 
-[Scarica direttamente NewSpotify3DS.cia](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/c4a0880553fe25f39ebd2fdb8d0add89029aa476/install/NewSpotify3DS.cia)
+[Scarica direttamente NewSpotify3DS.cia](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/79bb90324eb6de59d7978699c25381898338b152/install/NewSpotify3DS.cia)
 
 Il QR punta alla versione alpha indicata in fondo alla pagina. Se FBI non riesce a scaricarla via HTTPS, usa la scheda SD oppure il trasferimento locale.
 
 ## Installazione senza QR tramite scheda SD
 
-1. Sul PC scarica [NewSpotify3DS.cia](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/c4a0880553fe25f39ebd2fdb8d0add89029aa476/install/NewSpotify3DS.cia).
+1. Sul PC scarica [NewSpotify3DS.cia](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/79bb90324eb6de59d7978699c25381898338b152/install/NewSpotify3DS.cia).
 2. Spegni la console, inserisci la SD o microSD nel PC e copia il file in **/cias/**. Crea la cartella se manca.
 3. Espelli la scheda, reinseriscila nella console e accendila.
 4. Apri **FBI → SD → cias → NewSpotify3DS.cia → Install CIA** e conferma con **A**.
@@ -89,10 +99,10 @@ Su un PC Windows con Python 3 scarica [NewSpotify3DS-FBI.zip](install/NewSpotify
 
 ## Prova tramite Homebrew Launcher
 
-Se appare ErrDisp, copia [NewSpotify3DS.3dsx](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/c4a0880553fe25f39ebd2fdb8d0add89029aa476/install/NewSpotify3DS.3dsx) nella cartella /3ds/ della SD e avvialo da Homebrew Launcher. Verifica se appare il login o la libreria con sessione valida.
+Se appare ErrDisp, copia [NewSpotify3DS.3dsx](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/79bb90324eb6de59d7978699c25381898338b152/install/NewSpotify3DS.3dsx) nella cartella /3ds/ della SD e avvialo da Homebrew Launcher. Verifica se appare il login o la libreria con sessione valida.
 
 ## Versione inclusa
 
-Entrambi i download contengono il CIA della [build 49354710272](https://github.com/F4uno00/NewSpotify3DS/actions/runs/49354710272). Per usare una build successiva, scarica l’artefatto da Actions ed estrai il nuovo CIA nella cartella di Installa.cmd al posto del precedente.
+Entrambi i download contengono il CIA della [build 49356233673](https://github.com/F4uno00/NewSpotify3DS/actions/runs/49356233673). Per usare una build successiva, scarica l’artefatto da Actions ed estrai il nuovo CIA nella cartella di Installa.cmd al posto del precedente.
 
-SHA-256 del CIA incluso: `25f1ec322fa9de8f1107fa149f9ec5704d0c13d72446b9908df8b13de79cbbdb`.
+SHA-256 del CIA incluso: `5006110d2de7a317e01c74ebf484089193617ddca8775f54d18f55d9b9463f7c`.
