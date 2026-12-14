@@ -21,7 +21,8 @@ const base='/opt/newspotify3ds/audio-probe';
 const modules=base+'/usr/lib/pulse-17.0+dfsg1/modules';
 const libs=base+'/usr/lib/x86_64-linux-gnu';
 const origin='http://127.0.0.1/';
-export async function playAudio(res,access,track,test=false,position=null,owner=null){
+export async function playAudio(res,access,track,test=false,position=null,owner=null,rate=24000){
+ if(![16000,24000,32000].includes(rate))throw Error("rate");
  for(let i=0;active&&i<20&&owner;i++)await delay(100);
  if(res.destroyed)return;
  if(active){res.writeHead(429);res.end();return}
@@ -118,7 +119,7 @@ export async function playAudio(res,access,track,test=false,position=null,owner=
    },track);
   }
   if(stopped())return;
-  monitor=spawnAudio('parec',['--raw','--format=s16le','--rate=24000','--channels=2','--latency-msec=100','-d','console.monitor']);
+  monitor=spawnAudio('parec',['--raw','--format=s16le','--rate='+rate,'--channels=2','--latency-msec=100','-d','console.monitor']);
   const start=Date.now();let blocked=0;
   monitor.stdout.on('data',buf=>{
    if(stopped())return;
@@ -147,7 +148,7 @@ export async function playAudio(res,access,track,test=false,position=null,owner=
      await window.player.pause();
     }),delay(1600).then(()=>{throw Error('timeout')})]);
     const ctx={dir,pulse,browser,page,device,access,owner,created,events:page.audioEvents};
-    ctx.timer=setTimeout(()=>{if(warm===ctx){warm=null;void dispose(ctx)}},15000);
+    ctx.timer=setTimeout(()=>{if(warm===ctx){warm=null;void dispose(ctx)}},20000);
     warm=ctx;
    }catch{}
   }

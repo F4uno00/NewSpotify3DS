@@ -4,7 +4,9 @@
 
 // Only the worker touches its TLS handle and queued NDSP buffers.
 // UI code exchanges progress/cancellation with it and joins before freeing PCM.
-enum { LIVE_COUNT=12, LIVE_BYTES=9600 };
+enum { LIVE_COUNT=12 };
+static int liveRate=24000;
+#define LIVE_BYTES (liveRate*4/10)
 static Thread receiver;
 static atomic_int cancelAudio,playedMs,filled,workerDone;
 static bool playbackError;
@@ -56,7 +58,7 @@ static size_t liveWrite(char *p,size_t width,size_t count,void *arg){
    ndspChnWaveBufAdd(2,buf);
    liveSlot=(liveSlot+1)%LIVE_COUNT;liveUsed=0;
    ++liveQueued;filled=liveQueued;samplePosition();
-   if(liveQueued==4){
+   if(liveQueued==2){
     ndspChnSetPaused(2,false);
 
    }
@@ -65,16 +67,27 @@ static size_t liveWrite(char *p,size_t width,size_t count,void *arg){
  return len;
 }
 static void liveChannel(void){
- ndspChnReset(2);ndspChnSetRate(2,24000);
+ ndspChnReset(2);ndspChnSetRate(2,liveRate);
  ndspChnSetFormat(2,NDSP_FORMAT_STEREO_PCM16);
  float mix[12]={1.0f,1.0f};ndspChnSetMix(2,mix);
  ndspChnSetPaused(2,false);
 }
+// Hardware output EQ. A single biquad is available on NDSP channel 2.
+static void outputEQ(void){
+ ndspChnIirBiquadSetEnable(2,false);
+ if(!outputTone)return;
+ float hz=(float[]){0,180,1800,5500}[outputTone];
+ float w=6.28318530718f*hz/NDSP_SAMPLE_RATE;
+ float alpha=sinf(w)/1.6f,mid=-2*cosf(w),a=1.2589254f;
+ bool enabled=ndspChnIirBiquadSetParamsCustomFilter(2,1+alpha/a,mid,1-alpha/a,1+alpha*a,mid,1-alpha*a);
+ ndspChnIirBiquadSetEnable(2,enabled);
+}
 static void applyVolume(void){
- float gain=musicVolume/100.f;
+ float gain=musicVolume/100.f*(outputTone?0.63f:1.f);
  float mix[12]={gain,gain};
  ndspChnSetMix(2,mix);
 }
+static void refreshTone(void){if(receiver){outputEQ();applyVolume();}}
 static void receiveMusic(void *unused){
  CURLcode result=CURLE_FAILED_INIT;
  long status=0;
@@ -100,7 +113,7 @@ static void receiveMusic(void *unused){
    curl_easy_getinfo(curl,CURLINFO_RESPONSE_CODE,&status);curl_easy_cleanup(curl);
   }
  audioResult=result;audioStatus=status;
- if(!cancelAudio&&liveQueued>=4&&result==CURLE_OK){
+ if(!cancelAudio&&liveQueued>=2&&result==CURLE_OK){
   unsigned long long end=osGetTime()+1200;
   while(osGetTime()<end&&!cancelAudio){
    samplePosition();
@@ -121,13 +134,14 @@ static void releaseReceiver(void){
 }
 static bool launchReceiver(void){
  if(!networkOpen()||!audio()){error=0;strcpy(message,"DSP / Wi-Fi");return false;}
+ liveRate=selectedRate();
  liveData=linearAlloc(LIVE_COUNT*LIVE_BYTES);
  if(!liveData){strcpy(message,"Memoria audio insufficiente");return false;}
  liveStart=musicMs;playedMs=liveStart;
  workerDone=0;cancelAudio=0;filled=0;liveSlot=liveUsed=liveQueued=livePeak=0;
  memset(liveWave,0,sizeof liveWave);
- liveChannel();applyVolume();ndspChnSetPaused(2,true);
- snprintf(liveRequest,sizeof liveRequest,"%.43s%.22s:%lu",token,playingCard.id,(unsigned long)musicMs);
+ liveChannel();outputEQ();applyVolume();ndspChnSetPaused(2,true);
+ snprintf(liveRequest,sizeof liveRequest,"%.43s%.22s:%lu:%d",token,playingCard.id,(unsigned long)musicMs,liveRate);
  receiver=threadCreate(receiveMusic,NULL,128*1024,0x2f,-2,false);
  if(!receiver){
   linearFree(liveData);liveData=NULL;memset(liveRequest,0,sizeof liveRequest);
@@ -300,7 +314,7 @@ static void musicTick(void){
   if(osGetTime()>=saveAt)saveMusic();
   if(workerDone){
    releaseReceiver();
-   bool finished=audioStatus==200&&audioResult==CURLE_OK&&liveQueued>=4&&(!musicLength||musicMs+2200>=musicLength);
+   bool finished=audioStatus==200&&audioResult==CURLE_OK&&liveQueued>=2&&(!musicLength||musicMs+2200>=musicLength);
    if(finished){moveMusic(1,true);return;}
    if((!audioStatus||audioStatus==200||audioStatus==429||audioStatus>=500)&&retries<2){
     retryAt=osGetTime()+1500*(++retries);return;
@@ -332,32 +346,59 @@ static void musicBar(u8 *b){
 static void testTone(void){
  if(!ready||receiver)return;
  s16 *tone=linearAlloc(LIVE_BYTES);if(!tone)return;
- for(int i=0;i<LIVE_BYTES/4;i++)tone[2*i]=tone[2*i+1]=(s16)(3000*sin(6.28318530718*440*i/24000));
+ for(int i=0;i<LIVE_BYTES/4;i++)tone[2*i]=tone[2*i+1]=(s16)(3000*sin(6.28318530718*440*i/liveRate));
  ndspWaveBuf probe={.data_vaddr=tone,.nsamples=LIVE_BYTES/4,.looping=true};
  liveChannel();DSP_FlushDataCache(tone,LIVE_BYTES);ndspChnWaveBufAdd(2,&probe);
  for(int j=0;j<24;j++)gspWaitForVBlank();
  ndspChnWaveBufClear(2);ndspChnReset(2);linearFree(tone);
 }
+static void downloadText(void){
+ if(lineCount||!trackId(playingCard.id)||!validKey(token))return;
+ char path[110],tmp[120],body[66];
+ snprintf(path,sizeof path,"sdmc:/3ds/NewSpotify3DS/lyrics/%s.lrc",playingCard.id);
+ FILE *f=fopen(path,"rb");if(f){fclose(f);strcpy(message,"LRC locale presente");return;}
+ waitUI("Download LRC...");
+ snprintf(body,sizeof body,"%.43s%.22s",token,playingCard.id);
+ long status=postPair(BASE "text",body);memset(body,0,sizeof body);
+ if(status!=200||!received||received>65536||memchr(reply,0,received)){
+  strcpy(message,status==404?"LRC non disponibile":"Errore download LRC");return;
+ }
+ snprintf(tmp,sizeof tmp,"%s.part",path);
+ f=fopen(tmp,"wb");if(!f){strcpy(message,"Errore SD");return;}
+ bool ok=fwrite(reply,1,received,f)==received;
+ if(fclose(f)||!ok){remove(tmp);strcpy(message,"Errore SD");return;}
+ readLrc(tmp);
+ if(!lineCount||rename(tmp,path)){remove(tmp);strcpy(message,"Errore LRC");return;}
+ strcpy(message,"LRC salvato");
+}
 static void musicScreen(void){
  u8 *t=gfxGetFramebuffer(GFX_TOP,GFX_LEFT,NULL,NULL),*b=gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,NULL,NULL);
  backdrop(t,playingCard.art?playingCard.pixels:NULL);rect(b,0,0,320,240,INK);
- if(showLyrics)karaokeScreen(t,musicMs);
+ if(showLyrics){
+  karaokeScreen(t,musicMs);
+  if(!lineCount){
+   rawLabel(t,15,151,*message?message:"R   Scarica LRC da Hostinger",GREEN,0,395);
+   rawLabel(t,15,184,playingCard.id,GRAY,0,390);
+  }
+ }
  else{
-  label(t,14,10,"Spotify   /   Audio 3DS",GREEN,1,290);statusBar(t);
-  if(playingCard.art)for(int y=0;y<144;y++)for(int x=0;x<144;x++){
-   const u8 *q=playingCard.pixels+3*((y*112/144)*112+x*112/144);
-   rect(t,12+x,52+y,1,1,(q[0]<<16)|(q[1]<<8)|q[2]);
+  label(t,14,10,"NewSpotify  /  3DS",GREEN,1,290);statusBar(t);
+  if(playingCard.art)for(int y=0;y<166;y++)for(int x=0;x<166;x++){
+   const u8 *q=playingCard.pixels+3*((y*112/166)*112+x*112/166);
+   rect(t,10+x,38+y,1,1,(q[0]<<16)|(q[1]<<8)|q[2]);
   }
   if(playbackError&&!receiver){
    char stats[64];snprintf(stats,sizeof stats,"PCM %d KB  Peak %d",liveQueued*LIVE_BYTES/1024,livePeak);
-   rawLabel(t,168,174,stats,GRAY,0,397);
+   rawLabel(t,188,174,stats,GRAY,0,397);
   }else{
-   rect(t,168,177,204,3,0x354840);
-   if(musicLength)rect(t,168,177,(int)(musicMs*204ULL/musicLength),3,GREEN);
+   rect(t,188,177,188,3,0x354840);
+   if(musicLength)rect(t,188,177,(int)(musicMs*188ULL/musicLength),3,GREEN);
   }
-  movingTitle(t,168,74,playingCard.title,395);
-  rawLabel(t,168,109,playingCard.artist,WHITE,0,395);
-  label(t,168,151,musicPaused?"In pausa":retryAt?"Riconnessione...":filled<4?"Connessione...":"In ascolto",GREEN,0,396);
+  char info[50];snprintf(info,sizeof info,"Spotify  /  %d kHz",liveRate/1000);
+  rawLabel(t,188,42,info,GREEN,0,392);
+  movingTitle(t,188,74,playingCard.title,395);
+  rawLabel(t,188,109,playingCard.artist,WHITE,0,395);
+  label(t,188,151,musicPaused?"In pausa":retryAt?"Riconnessione...":filled<2?"Connessione...":"In ascolto",GREEN,0,396);
   rawLabel(t,12,211,*message?message:"B   Menu     X   Testi     Y   Coda",GRAY,0,398);
  }
  char left[16],right[16],vol[24],queue[22];clockText(left,musicMs);clockText(right,musicLength);
@@ -374,7 +415,9 @@ static void musicScreen(void){
  box(b,228,120,87,46,"ZR  >|",false);
  box(b,5,170,152,34,randomLocal?"Mix ON":"Mix OFF",randomLocal);
  box(b,161,170,154,34,(const char*[]){"Repeat OFF","Repeat 1","Repeat ALL"}[repeatLocal],repeatLocal!=0);
- box(b,5,208,310,30,"Stop",false);flushUI();
+ char control[26];snprintf(control,sizeof control,"EQ   %s",toneNames[outputTone]);
+ box(b,5,208,152,30,showLyrics&&!lineCount?"R   Scarica LRC":control,outputTone!=0);
+ box(b,161,208,154,30,"Stop",false);flushUI();
 }
 static void musicInput(u32 k){
  if(k&KEY_TOUCH){
@@ -393,12 +436,17 @@ static void musicInput(u32 k){
    if(x<160){randomLocal=!randomLocal;shuffleStep=0;}
    else repeatLocal=(repeatLocal+1)%3;
    return;
-  }else if(y>=208){stopMusic(true);return;}
+  }else if(y>=208){if(x<160)k=KEY_R;else{stopMusic(true);return;}}
  }
- if(k&(KEY_B|KEY_L|KEY_R|KEY_SELECT)){expanded=false;if(k&KEY_SELECT){panel=TOOLS;focus=0;}}
+ if(k&KEY_R){
+  if(showLyrics&&!lineCount)downloadText();
+  else{outputTone=(outputTone+1)%4;writeOptions();if(receiver){outputEQ();applyVolume();}}
+  return;
+ }
+ if(k&(KEY_B|KEY_L|KEY_SELECT)){expanded=false;if(k&KEY_SELECT){panel=TOOLS;focus=0;}}
  else if((k&KEY_Y)&&playbackError)testTone();
  else if(k&KEY_Y){expanded=false;panel=PLAN;focus=0;}
- else if(k&KEY_X)showLyrics=!showLyrics;
+ else if(k&KEY_X){showLyrics=!showLyrics;if(!playbackError)message[0]=0;}
  else if(k&KEY_A)toggleMusic();
  else if(k&(KEY_ZL|KEY_ZR))moveMusic(k&KEY_ZL?-1:1,false);
  else if(k&(KEY_UP|KEY_DOWN)){

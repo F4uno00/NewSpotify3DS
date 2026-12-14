@@ -11,7 +11,7 @@ static unsigned le32(const u8 *p){
 static void discardUpdate(void){free(pending);pending=NULL;pendingSize=0;}
 static bool verifyBuild(const u8 *buf,size_t len){
  // Signature over the 8-byte release header and CIA, with a fixed key for this application.
- if(len<0x4000||memcmp(buf,"NS3D",4)||le32(buf+4)<=1009000)return false;
+ if(len<0x4000||memcmp(buf,"NS3D",4)||le32(buf+4)<=2000000)return false;
  mbedtls_pk_context pk;mbedtls_pk_init(&pk);
  u8 digest[32];
  bool ok=!mbedtls_pk_parse_public_key(&pk,releasePublicKey,sizeof releasePublicKey)

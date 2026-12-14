@@ -160,6 +160,9 @@ int main(void){
  assert(nextPlayable(1)&&nextPlayable(1)&&nextPlayable(1)&&!nextPlayable(1));
  backView();assert(view==PINS);pinSelected();assert(!itemCount);
  tick+=90000;autoSync();assert(view==PINS&&!itemCount&&!strcmp(miniTitle,"Playing"));
+ assert(loadView(SAVED_ARTISTS,0));strcpy(cards[0].id,"abc");activate();
+ assert(view==ARTIST);backView();assert(view==SAVED_ARTISTS);
+ assert(loadView(HOME,0));indexOnPage=2;section(ALBUMS);section(HOME);assert(indexOnPage==2);
  strcpy(term,"test");rememberQuery();strcpy(term,"other");rememberQuery();strcpy(term,"test");rememberQuery();
  assert(!strcmp(personal.recent[0],"test")&&!strcmp(personal.recent[1],"other")&&!personal.recent[2][0]);
  onlineInput(KEY_Y);assert(recalling);onlineDraw();

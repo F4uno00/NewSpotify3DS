@@ -15,6 +15,13 @@ const app=server(()=>id,async(url,o)=>{
 app.listen(0,'127.0.0.1');
 await once(app,'listening');
 try{
+ const baseUrl='http://127.0.0.1:'+app.address().port+'/pair/';
+ const postBody=(path,body)=>fetch(baseUrl+path,{method:'POST',body});
+ for(const suffix of ['',':100',':100:16000',':100:24000',':100:32000']){
+  assert.equal((await postBody('audio','a'.repeat(65)+suffix)).status,401);
+ }
+ assert.equal((await postBody('audio','a'.repeat(65)+':0:99000')).status,400);
+ assert.equal((await postBody('text','a'.repeat(65))).status,401);
  const base='http://127.0.0.1:'+app.address().port+'/pair/';
  const post=(path,body='')=>fetch(base+path,{method:'POST',body,redirect:'manual',headers:{Origin:'https://srv1397421.hstgr.cloud'}});
  assert.equal((await post('voice','short')).status,400);

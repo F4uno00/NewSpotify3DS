@@ -2,6 +2,9 @@ static bool english;
 static const char *tr(const char *s){
  if(!english)return s;
  static const char *const dict[][2]={
+  {"Artisti salvati","Saved artists"},{"Y  Libreria","Y  Library"},{"Y   Libreria         X   Audio","Y   Library         X   Audio"},
+  {"R   Scarica LRC","R   Get LRC"},{"Y   Libreria    X   Audio","Y   Library    X   Audio"},
+  {"Apri con SELECT","Open with SELECT"},{"Album, artisti e playlist","Albums, artists and playlists"},
   {"Circle Pad   /   Su e giu","Circle Pad   /   Up and down"},
   {"Copertine e titoli scorrevoli","Larger covers and scrolling titles"},
   {"Home ricorda la categoria","Home remembers the category"},
@@ -40,7 +43,7 @@ static const char *tr(const char *s){
   {"Audio chiuso: consuma batteria","Closed playback uses battery"},
   {"LRC: invia hash a Hostinger","LRC: sends hash to Hostinger"},
   {"Ricerche","Searches"},{"Installazione","Installing"},
-  {"Novita   /   1.9.0","What's new   /   1.9.0"},
+  {"Novita   /   2.0.0","What's new   /   2.0.0"},
   {"Home   /   Scorrimento continuo","Home / Continuous scrolling"},
   {"Su/Giu   Scorri la lista","Up/Down   Scroll list"},
   {"Sinistra/Destra   Categoria","Left/Right   Category"},
@@ -101,7 +104,7 @@ static const char *tr(const char *s){
   {"Aggiorna","Refresh"},
   {"Accedi per continuare","Sign in to continue"},
   {"Accedi a Spotify","Sign in to Spotify"},
-  {"Passaggio alla versione 1.9.0","Upgrade to 1.9.0"},
+  {"Passaggio alla versione 2.0.0","Upgrade to 2.0.0"},
   {"1   Scansiona il QR e inserisci il codice","1   Scan QR and enter code"},
   {"X   Autorizza i nuovi permessi","X   Grant new permissions"},
   {"2   Autorizza sul telefono, poi premi Y","2   Approve on phone, then press Y"},
@@ -211,7 +214,7 @@ static const char *tr(const char *s){
   {"Non verificato","Not checked"},
   {"SD non scrivibile","SD not writable"},
   {"Errore salvataggio SD","SD save error"},
-  {"1.9.0 aggiornata","1.9.0 up to date"},
+  {"2.0.0 aggiornata","2.0.0 up to date"},
   {"Verifica non disponibile","Check unavailable"},
   {"Verifica firma...","Checking signature..."},
   {"Memoria insufficiente","Insufficient memory"},

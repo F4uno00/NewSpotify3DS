@@ -139,7 +139,7 @@ int main(void){
   if(hasMusic&&expanded&&panel==BASIC){
    playbackPolicy();
    if(k)musicInput(k);
-   if(expanded&&hasMusic&&(k||frame++%(lowPower()?24:6)==0))musicScreen();
+   if(expanded&&hasMusic&&(k||frame++%(ecoMode==2?40:lowPower()?24:5)==0))musicScreen();
    if(!expanded)frame=0;
    gspWaitForVBlank();continue;
   }
@@ -221,6 +221,13 @@ int main(void){
      if(unlocked)syncedText();
     }
    }else{
+    if(unlocked&&view==PROFILE&&!recalling&&!confirmLogout){
+     if(k&KEY_TOUCH){
+      touchPosition p;hidTouchRead(&p);
+      if(p.py>=152&&p.py<195)k=p.px<160?KEY_Y:KEY_X;
+     }
+     if(k&(KEY_X|KEY_Y)){panel=k&KEY_Y?LIBRARY_PANEL:SOUND_PANEL;focus=0;frame=0;continue;}
+    }
     bool menuTap=false;
     if(unlocked&&view==PROFILE&&(k&KEY_TOUCH)){
      touchPosition p;hidTouchRead(&p);menuTap=p.px>=177&&p.py>=40&&p.py<72;
@@ -255,7 +262,7 @@ int main(void){
    if(unlocked&&!welcomeChecked)openNews();
    if(unlocked&&!updateChecked&&options[2])checkRelease(message);
    if(!demo){
-    if(k||(panel==VOICE&&listening)||(slideDirection&&panel==BASIC)||frame++%(panel==LOCAL&&mpActive&&!mpPaused&&visual&&!lowPower()?3:dragging?2:lowPower()?45:marqueeActive&&panel==BASIC?3:running?5:10)==0){if(panel==BASIC)onlineDraw();else extraDraw();}
+    if(k||(panel==VOICE&&listening)||(slideDirection&&panel==BASIC)||frame++%(panel==LOCAL&&mpActive&&!mpPaused&&visual&&!lowPower()?3:dragging?2:ecoMode==2?60:lowPower()?45:marqueeActive&&panel==BASIC?3:running?5:10)==0){if(panel==BASIC)onlineDraw();else extraDraw();}
     gspWaitForVBlank();continue;
    }
    k=0;
@@ -274,7 +281,7 @@ int main(void){
   if(!demo){onlineDraw();continue;}
   if(R_FAILED(error)){
    consoleInit(GFX_TOP,NULL);
-   printf("NewSpotify3DS 1.9.0\nAudio DSP non disponibile: %08lX\nSTART: esci\n",(unsigned long)error);
+   printf("NewSpotify3DS 2.0.0\nAudio DSP non disponibile: %08lX\nSTART: esci\n",(unsigned long)error);
    while(aptMainLoop()){hidScanInput();if(hidKeysDown()&KEY_START)break;gspWaitForVBlank();}
    break;
   }

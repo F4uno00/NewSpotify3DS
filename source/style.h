@@ -3,6 +3,10 @@
 #include "eq.h"
 #define CFG "sdmc:/3ds/NewSpotify3DS/options.bin"
 static bool offline;
+static u8 quality=1,outputTone,ecoMode;
+static const int rates[]={16000,24000,32000};
+static int selectedRate(void){return ecoMode==2?16000:rates[quality];}
+static const char *toneNames[]={"Flat","Bass","Vocal","Air"};
 static u8 savedShelf,order[6]={0,1,2,3,4,5};
 static u8 options[6]={1,1,1,1,0,0};
 static bool newer,updateChecked,ptmReady;
@@ -10,9 +14,10 @@ static char versionNote[45]="Non verificato";
 static void prefsLoad(void){
  FILE *f=fopen(CFG,"rb");
  if(f){
-  u8 data[39];size_t n=fread(data,1,39,f);fclose(f);
+  u8 data[42];size_t n=fread(data,1,42,f);fclose(f);
   for(unsigned i=0;i<6&&i<n;i++)options[i]=!!data[i];
-  if(n==39&&data[37]<=4&&data[38]<=4)memcpy(bands+3,data+37,2);
+  if(n==42){quality=data[39]%3;outputTone=data[40]%4;ecoMode=data[41]%3;}else ecoMode=options[5];
+  if(n>=39&&data[37]<=4&&data[38]<=4)memcpy(bands+3,data+37,2);
   if(n>=37){
    memcpy(&inks[4],data+25,4);memcpy(&customText,data+29,4);memcpy(&customMuted,data+33,4);
   }
@@ -37,6 +42,7 @@ static void writeOptions(void){
  u8 ext[]={notifications,keepAwake,fetchLrc,accents[4]>>16,accents[4]>>8,accents[4],savedShelf};
  ok=ok&&fwrite(ext,1,sizeof ext,f)==sizeof ext&&fwrite(order,1,6,f)==6;
  ok=ok&&fwrite(&inks[4],4,1,f)==1&&fwrite(&customText,4,1,f)==1&&fwrite(&customMuted,4,1,f)==1&&fwrite(bands+3,1,2,f)==2;
+ u8 advanced[]={quality,outputTone,ecoMode};ok=ok&&fwrite(advanced,1,3,f)==3;
  if(fclose(f)||!ok)strcpy(versionNote,"Errore salvataggio SD");
 }
 static void checkRelease(char *notice){
@@ -44,10 +50,10 @@ static void checkRelease(char *notice){
  long response=postPair(BASE "version","");
  int major,minor,patch;
  if(response==200&&sscanf(reply,"%3d.%3d.%3d",&major,&minor,&patch)==3){
-  if(major>1||(major==1&&(minor>9||(minor==9&&patch>0)))){
+  if(major>2||(major==2&&(minor>0||patch>0))){
    newer=true;snprintf(versionNote,sizeof versionNote,tr("Nuova versione: %.12s su GitHub"),reply);
    strcpy(notice,versionNote);
-  }else strcpy(versionNote,"1.9.0 aggiornata");
+  }else strcpy(versionNote,"2.0.0 aggiornata");
  }else strcpy(versionNote,"Verifica non disponibile");
  memset(reply,0,sizeof reply);
 }
@@ -80,9 +86,10 @@ static void backdrop(u8 *t,const u8 *pixels){
  // Framebuffers use columns. Compute the gradient once per frame.
  u8 column[720];
  for(int j=0;j<240;j++){
-  int f=night?(240-j)/4:240-j;
+  int glow=(240-j)*(240-j)/180;
+  int f=night?glow/4:glow;
   int i=3*(239-j);
-  column[i]=18+b*f/740;column[i+1]=16+g*f/740;column[i+2]=10+r*f/740;
+  column[i]=16+b*f/810;column[i+1]=14+g*f/810;column[i+2]=9+r*f/810;
  }
  for(int x=0;x<400;x++)memcpy(t+x*720,column,720);
 }

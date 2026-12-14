@@ -12,6 +12,10 @@ const lib=library(dir,async(url,o)=>{
  assert.equal(o.method,'GET');
  if(url.endsWith('/tracks/'+'d'.repeat(22)))return Response.json(song('d'));
  if(url.includes('playlists/'))return Response.json({total:77,next:'next',items:[{item:song('c')}]});
+ if(url.includes('me/albums?limit=50')){
+  const artist={id:'a'.repeat(22),name:'Artist'};
+  return Response.json({items:[{album:{name:'LP',artists:[artist,artist]}}]});
+ }
  if(url.endsWith('/me'))return Response.json({display_name:'Test'});
  if(url.includes('limit=1'))return Response.json({total:11});
  if(url.includes('recently-played'))return Response.json({items:['a','a','b','a','b','a','b'].map(c=>({track:song(c),played_at:'2026-01-03T11:00:00Z'}))});
@@ -30,6 +34,8 @@ const single=await run('walk_single\n'+'d'.repeat(22));
 assert.equal(single[1],54);assert.equal(single[4],100);
 const page=await run('walk_list\n'+'a'.repeat(22));
 assert.equal(page.readUInt32LE(page.length-4),77);
+const artists=await run('savedartists');
+assert.equal(artists[2],1);assert(artists.includes('Artist'));
 const picks=await run('picks');
 assert.equal(picks.readUInt32LE(128),201000);assert.equal(picks[2],3);assert.equal(picks[4],99);
 assert((await run('history')).includes('2026-01-03 11:00 UTC'));

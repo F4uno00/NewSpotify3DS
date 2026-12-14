@@ -181,6 +181,16 @@ export function library(dir,request){
    }else if(cmd==='liked'){
     const p=await api('me/tracks?'+params);total=p.total||0;
     rows=p.items.map(x=>track(x.track));more=!!p.next;
+   }else if(cmd==='savedartists'){
+    const saved=await api('me/albums?limit=50');
+    const unique=new Map();
+    for(const entry of saved.items||[]){
+     for(const a of entry.album?.artists||[]){
+      if(idOK(a?.id)&&!unique.has(a.id))unique.set(a.id,{type:'artist',id:a.id,title:a.name,subtitle:entry.album.name,images:entry.album.images});
+     }
+    }
+    rows=[...unique.values()].slice(offset,offset+count);
+    more=offset+count<unique.size;
    }else if(cmd==='albums'){
     const p=await api('me/albums?'+params);total=p.total||0;
     rows=p.items.map(({album:a})=>({type:'album',title:a?.name,id:a?.id,subtitle:a?.artists?.map(x=>x.name).join(', '),images:a?.images}));

@@ -1,6 +1,6 @@
 #pragma once
 #include "mp3.h"
-enum { BASIC, TOOLS, CONFIG, LOCAL, VERSES, ASK_REMOVE, EQ, MANAGE, CHOOSE, DROP, UPDATE_CIA, ADD_TRACK, PLAN, NEWS, MORE_OPTIONS, ARRANGE, VOICE, MIXMENU, TIMER_EDIT };
+enum { BASIC, TOOLS, CONFIG, LOCAL, VERSES, ASK_REMOVE, EQ, MANAGE, CHOOSE, DROP, UPDATE_CIA, ADD_TRACK, PLAN, NEWS, MORE_OPTIONS, ARRANGE, VOICE, MIXMENU, TIMER_EDIT, LIBRARY_PANEL, SOUND_PANEL };
 static int panel,focus,category,colorPart;
 static const int categoryItems[3][4]={{0,8,9,10},{1,3,4,5},{2,6,7,11}};
 static const char *categories[]={"Aspetto","Generale","Versione"};
@@ -47,7 +47,7 @@ static void timerLabel(char *text){
 static void openNews(void){
  welcomeChecked=true;
  FILE *f=fopen(SEEN,"rb");
- if(f){char v[6]={0};size_t n=fread(v,1,5,f);fclose(f);if(n==5&&!strcmp(v,"1.9.0"))return;}
+ if(f){char v[6]={0};size_t n=fread(v,1,5,f);fclose(f);if(n==5&&!strcmp(v,"2.0.0"))return;}
  panel=NEWS;
 }
 static char linkedId[23];
@@ -162,12 +162,57 @@ static void musicDraw(u8 *t,u8 *b){
  box(b,93,195,133,39,mpActive&&!mpPaused?"A   Pausa":"A   Play",true);
  box(b,232,195,82,39,"ZR  Succ.",false);
 }
+static const int libraryViews[]={SAVED_ARTISTS,ALBUMS,PLAYLISTS,LIKED,PINS,HISTORY};
+static void studioDraw(u8 *t,u8 *b){
+ if(panel==LIBRARY_PANEL){
+  label(t,14,12,"NewSpotify  /  Libreria",GREEN,1,297);
+  label(t,14,50,english?"Local MP3 listening":"Ascolto MP3 sulla SD",WHITE,1,390);
+  u32 today=osGetTime()/86400000,week=0,peak=60000,values[7]={0};
+  for(int j=0;j<7;j++){
+   ListenDay d=days[(today-6+j)%7];
+   if(d.day!=today-6+j||d.ms>86400000)continue;
+   values[j]=d.ms;week+=d.ms;if(d.ms>peak)peak=d.ms;
+  }
+  for(int j=0;j<7;j++){
+   int h=2+values[j]*78ULL/peak;
+   int x=18+j*53;
+   rect(t,x,165-h,38,h,j==6?GREEN:0x427b79);
+   char tag[12];snprintf(tag,sizeof tag,"%u",(unsigned)(values[j]/60000));
+   rawLabel(t,x,168,tag,j==6?GREEN:WHITE,0,x+47);
+  }
+  char line[68];snprintf(line,sizeof line,english?"7 days   %u min    Today   %u min":"7 giorni   %u min    Oggi   %u min",(unsigned)(week/60000),(unsigned)(values[6]/60000));
+  rawLabel(t,16,207,line,GREEN,0,395);
+  for(int j=0;j<6;j++){
+   int x=5+(j%2)*157,y=7+j/2*61;
+   box(b,x,y,152,55,sections[libraryViews[j]],j==focus);
+   rect(b,x+3,y+10,3,35,j==focus?INK:GREEN);
+  }
+  label(b,10,193,english?"Artists from 50 saved albums":"Artisti da 50 album salvati",GRAY,0,310);
+ }else{
+  label(t,14,10,"NewSpotify  /  Audio",GREEN,1,296);
+  char title[48];snprintf(title,sizeof title,"Stereo   %d kHz   /   %s",selectedRate()/1000,toneNames[outputTone]);
+  rawLabel(t,14,65,title,WHITE,1,390);
+  label(t,14,111,english?"Rate changes on next stream":"Frequenza dal prossimo avvio audio",GRAY,0,395);
+  label(t,14,144,english?"Eco+ uses 16 kHz":"Eco+ usa 16 kHz",GREEN,0,390);
+  label(t,14,179,english?"LRC download sends track ID":"Download LRC invia ID brano",GRAY,0,390);
+  char row[56];
+  for(int j=0;j<4;j++){
+   const char *names[]={"Stream","EQ 3DS",english?"Power":"Energia",tr("Audio chiuso")};
+   const char *values[]={((const char*[]){"16 kHz","24 kHz","32 kHz"})[quality],toneNames[outputTone],((const char*[]){"Normal","Eco","Eco+"})[ecoMode],keepAwake?"ON":"OFF"};
+   snprintf(row,sizeof row,"%s    /    %s",names[j],values[j]);
+   box(b,6,8+48*j,308,43,row,j==focus);
+  }
+ }
+ label(b,10,215,"B   Indietro",GRAY,0,310);
+}
+static void refreshTone(void);
 static void extraDraw(void){
  u8 *t=gfxGetFramebuffer(GFX_TOP,GFX_LEFT,NULL,NULL),*b=gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,NULL,NULL);
  backdrop(t,itemCount&&cards[indexOnPage].art?cards[indexOnPage].pixels:NULL);
  rect(b,0,0,320,240,INK);statusBar(t);
+ if(panel==LIBRARY_PANEL||panel==SOUND_PANEL){studioDraw(t,b);flushUI();return;}
  if(panel==LOCAL){musicDraw(t,b);if(karaoke)karaokeScreen(t,mpTime);flushUI();return;}
- label(t,16,11,"NewSpotify 3DS   /   1.9.0",GREEN,1,290);
+ label(t,16,11,"NewSpotify 3DS   /   2.0.0",GREEN,1,290);
  label(t,16,46,itemCount?cards[indexOnPage].title:"Spotify",WHITE,1,392);
  if(panel==TIMER_EDIT){
   char timeText[40];snprintf(timeText,sizeof timeText,"%s   /   %d min",editLocal?"MP3":"Connect",editMinutes);
@@ -216,13 +261,13 @@ static void extraDraw(void){
   for(int j=0;j<6;j++)box(b,8,6+j*33,304,30,shelfNames[order[j]],j==focus);
   label(b,12,212,"B   Indietro",GRAY,0,308);
  }else if(panel==NEWS){
-  label(t,16,92,"Novita   /   1.9.0",GREEN,1,390);
-  label(t,16,130,"Spotify Premium   /   3DS",WHITE,1,390);
-  label(t,16,164,"B   Menu     X   Testi     Y   Coda",GRAY,0,390);
+  label(t,16,92,"Novita   /   2.0.0",GREEN,1,390);
+  label(t,16,130,"Y   Libreria    X   Audio",WHITE,1,390);
+  label(t,16,164,"Apri con SELECT",GRAY,0,390);
   label(b,14,18,"Audio 3DS",WHITE,1,310);
-  label(b,14,57,"Musica in background",WHITE,0,310);
-  label(b,14,94,"Volume touch e ripetizione",GREEN,0,310);
-  label(b,14,131,"Riprendi dalla barra",WHITE,0,310);
+  label(b,14,57,"Album, artisti e playlist",WHITE,0,310);
+  label(b,14,94,"Streaming 16 / 24 / 32 kHz",GREEN,0,310);
+  label(b,14,131,"EQ   /   Testi   /   Eco+",WHITE,0,310);
   box(b,10,181,300,46,"A   Continua",true);
  }else if(panel==MORE_OPTIONS){
   rect(t,16,43,366,46,inks[4]);
@@ -301,7 +346,7 @@ static void extraDraw(void){
    box(b,5+(j%2)*157,(cfg?54:9)+(j/2)*pitch,152,pitch-4,str,j==focus);
   }
  }
- if(panel==TOOLS||panel==EQ||panel==CHOOSE||panel==CONFIG||panel==MANAGE)label(b,14,214,panel==CONFIG?"B   Esci       L   Home       R   Extra":"B   Indietro",GRAY,0,305);
+ if(panel==TOOLS||panel==EQ||panel==CHOOSE||panel==CONFIG||panel==MANAGE)label(b,14,214,panel==CONFIG?"B   Esci       L   Home       R   Extra":panel==TOOLS?"Y   Libreria         X   Audio":"B   Indietro",GRAY,0,305);
  flushUI();
 }
 static void editTrack(int id){
@@ -348,6 +393,31 @@ static void playlistAction(int action){
 static void extraInput(u32 k){
  touchPosition p={0};if(k&KEY_TOUCH)hidTouchRead(&p);
  int x=p.px,y=p.py;bool tap=k&KEY_TOUCH;
+ if(panel==TOOLS&&((k&(KEY_X|KEY_Y))||(tap&&y>=209))){
+  panel=(k&KEY_Y)||(tap&&x<160)?LIBRARY_PANEL:SOUND_PANEL;focus=0;return;
+ }
+ if(panel==LIBRARY_PANEL||panel==SOUND_PANEL){
+  if((k&(KEY_SELECT|KEY_B))||(tap&&y>=205)){panel=BASIC;focus=0;return;}
+  bool library=panel==LIBRARY_PANEL;
+  int n=library?6:4,step=library?2:1;
+  if(k&KEY_UP){focus=(focus+n-step)%n;return;}
+  if(k&KEY_DOWN){focus=(focus+step)%n;return;}
+  if(library&&(k&(KEY_LEFT|KEY_RIGHT))){focus^=1;return;}
+  if(tap){
+   if(y<8||y>=(library?190:200))return;
+   focus=library?2*((y-7)/61)+(x>=160):(y-8)/48;
+  }else if(!(k&KEY_A)&&(library||!(k&(KEY_LEFT|KEY_RIGHT))))return;
+  if(library){
+   int v=libraryViews[focus];panel=BASIC;focus=0;
+   section(v);return;
+  }
+  int dir=k&KEY_LEFT?-1:1;
+  if(focus==0)quality=(quality+dir+3)%3;
+  else if(focus==1){outputTone=(outputTone+dir+4)%4;refreshTone();}
+  else if(focus==2){ecoMode=(ecoMode+dir+3)%3;options[5]=ecoMode!=0;}
+  else keepAwake=!keepAwake;
+  writeOptions();return;
+ }
  if(panel==TIMER_EDIT){
   if(tap){
    if(y<55)k=x<160?KEY_LEFT:KEY_RIGHT;
@@ -465,7 +535,7 @@ static void extraInput(u32 k){
  }
  if(panel==NEWS){
   if((k&(KEY_A|KEY_B))||(tap&&y>=181)){
-   FILE *f=fopen(SEEN,"wb");if(f){fwrite("1.9.0",1,5,f);fclose(f);}
+   FILE *f=fopen(SEEN,"wb");if(f){fwrite("2.0.0",1,5,f);fclose(f);}
    panel=BASIC;focus=0;
   }
   return;
@@ -578,7 +648,7 @@ static void extraInput(u32 k){
   else if(item==10){autoNight=!autoNight;writeOptions();}
   else if(item==8){theme=(theme+1)%5;writeOptions();}
   else if(item==9){motion=!motion;writeOptions();}
-  else if(item<6){options[item]^=1;writeOptions();}
+  else if(item<6){options[item]^=1;if(item==5)ecoMode=options[5];writeOptions();}
   else{waitUI("Controllo versione...");checkRelease(message);if(item==7&&newer&&prepareUpdate())panel=UPDATE_CIA;}
   return;
  }
