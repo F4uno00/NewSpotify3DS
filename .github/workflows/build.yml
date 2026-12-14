@@ -19,6 +19,9 @@ jobs:
           apt-get update
           apt-get install -y build-essential git python3
           git clone --depth 1 --recurse-submodules https://github.com/3DSGuy/Project_CTR.git /tmp/project-ctr
+          # version.h defines VER_MINOR for makerom itself, shadowing the CIA enum.
+          # Keep the enum indices in scope while parsing CIA version components.
+          sed -i -e 's/titleVersion\[VER_MAJOR\]/titleVersion[0]/g' -e 's/titleVersion\[VER_MINOR\]/titleVersion[1]/g' -e 's/titleVersion\[VER_MICRO\]/titleVersion[2]/g' /tmp/project-ctr/makerom/src/user_settings.c
           make -C /tmp/project-ctr/makerom
           install -m 755 "$(find /tmp/project-ctr/makerom -type f -name makerom -perm /111 | head -n 1)" /usr/local/bin/makerom
       - name: Package CIA
