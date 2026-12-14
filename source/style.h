@@ -8,9 +8,10 @@ static char versionNote[45]="Non verificato";
 static void prefsLoad(void){
  FILE *f=fopen(CFG,"rb");
  if(f){
-  u8 data[11];size_t n=fread(data,1,11,f);fclose(f);
+  u8 data[12];size_t n=fread(data,1,12,f);fclose(f);
   for(unsigned i=0;i<6&&i<n;i++)options[i]=!!data[i];
-  if(n==11){theme=data[9]%4;motion=!!data[10];}
+  if(n==12)autoNight=!!data[11];
+  if(n>=11){theme=data[9]%4;motion=!!data[10];}
   if(n>=9)for(int i=0;i<3;i++)bands[i]=data[i+6]<=4?data[i+6]:2;
  }
  english=options[4];
@@ -23,7 +24,7 @@ static void writeOptions(void){
  english=options[4];
  FILE *f=fopen(CFG,"wb");
  if(!f){strcpy(versionNote,"SD non scrivibile");return;}
- bool ok=fwrite(options,1,6,f)==6&&fwrite(bands,1,3,f)==3&&fputc(theme,f)!=EOF&&fputc(motion,f)!=EOF;
+ bool ok=fwrite(options,1,6,f)==6&&fwrite(bands,1,3,f)==3&&fputc(theme,f)!=EOF&&fputc(motion,f)!=EOF&&fputc(autoNight,f)!=EOF;
  if(fclose(f)||!ok)strcpy(versionNote,"Errore salvataggio SD");
 }
 static void checkRelease(char *notice){
@@ -31,10 +32,10 @@ static void checkRelease(char *notice){
  long response=postPair(BASE "version","");
  int major,minor,patch;
  if(response==200&&sscanf(reply,"%3d.%3d.%3d",&major,&minor,&patch)==3){
-  if(major>0||minor>9||(minor==9&&patch>0)){
+  if(major>1||(major==1&&(minor>0||patch>0))){
    newer=true;snprintf(versionNote,sizeof versionNote,tr("Nuova versione: %.12s su GitHub"),reply);
    strcpy(notice,versionNote);
-  }else strcpy(versionNote,"0.9.0 aggiornata");
+  }else strcpy(versionNote,"1.0.0 aggiornata");
  }else strcpy(versionNote,"Verifica non disponibile");
  memset(reply,0,sizeof reply);
 }
@@ -64,8 +65,12 @@ static void backdrop(u8 *t,const u8 *pixels){
   }
   r=a/sum;g=c/sum;b=d/sum;
  }
+ // Framebuffers use columns. Compute the gradient once per frame.
+ u8 column[720];
  for(int j=0;j<240;j++){
-  int f=240-j;
-  rect(t,0,j,400,1,((10+r*f/740)<<16)|((16+g*f/740)<<8)|(18+b*f/740));
+  int f=night?(240-j)/4:240-j;
+  int i=3*(239-j);
+  column[i]=18+b*f/740;column[i+1]=16+g*f/740;column[i+2]=10+r*f/740;
  }
+ for(int x=0;x<400;x++)memcpy(t+x*720,column,720);
 }

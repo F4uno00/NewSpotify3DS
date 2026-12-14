@@ -99,9 +99,12 @@ int main(void){
  prefsLoad();
  onlineInit();
  loadPrefs();
+ readPersonal();
  unsigned frame=0;
  while(aptMainLoop()){
   hidScanInput();
+  unsigned hour=(osGetTime()/3600000)%24;
+  night=autoNight&&(hour>=21||hour<7);
   u32 k=hidKeysDown();
   if(k&KEY_START)break;
   if(!demo){
@@ -119,14 +122,15 @@ int main(void){
     if(unlocked&&view==PROFILE&&(k&KEY_TOUCH)){
      touchPosition p;hidTouchRead(&p);menuTap=p.px>=177&&p.py>=40&&p.py<72;
     }
-    if(unlocked&&!confirmLogout&&((k&KEY_SELECT)||menuTap)){panel=TOOLS;focus=0;showLink=false;}
+    if(unlocked&&!confirmLogout&&!recalling&&((k&KEY_SELECT)||menuTap)){panel=TOOLS;focus=0;showLink=false;}
     else if(k)onlineInput(k);
     else if(options[3])autoSync();
    }
    if(!unlocked)panel=BASIC;
+   if(unlocked&&!welcomeChecked)openNews();
    if(unlocked&&!updateChecked&&options[2])checkRelease(message);
    if(!demo){
-    if(k||frame++%(lowPower()?30:10)==0){if(panel==BASIC)onlineDraw();else extraDraw();}
+    if(k||frame++%(lowPower()?30:running?5:10)==0){if(panel==BASIC)onlineDraw();else extraDraw();}
     gspWaitForVBlank();continue;
    }
    k=0;
@@ -145,7 +149,7 @@ int main(void){
   if(!demo){onlineDraw();continue;}
   if(R_FAILED(error)){
    consoleInit(GFX_TOP,NULL);
-   printf("NewSpotify3DS 0.9.0\nAudio DSP non disponibile: %08lX\nSTART: esci\n",(unsigned long)error);
+   printf("NewSpotify3DS 1.0.0\nAudio DSP non disponibile: %08lX\nSTART: esci\n",(unsigned long)error);
    while(aptMainLoop()){hidScanInput();if(hidKeysDown()&KEY_START)break;gspWaitForVBlank();}
    break;
   }

@@ -41,15 +41,18 @@ static size_t received;
 static char reply[122880],ticket[53],statusLine[48],last[32];
 static long postPair(const char *url,const char *body);
 #include "../source/online.h"
+static int requested;
 static long postPair(const char *url,const char *body){
  assert(strcmp(url,"api")==0);
  calls++;
  assert(sscanf(body,"%*[^\n]\n%31[a-z]",last)==1);
+ if(!strcmp(last,"volume"))assert(sscanf(body,"%*s %*s %d",&requested)==1);
  memset(reply,0,sizeof reply);
  memcpy(reply,"S5\3\1",4);
  received=4+3*sizeof(Card);
  if(!strcmp(last,"record"))received+=64;
  if(!strcmp(last,"player")){
+  memcpy(reply+27,"Playing",8);
   u32 ms=2000,total=60000;
   memcpy(reply+received,&ms,4);memcpy(reply+received+4,&total,4);
   reply[received+8]=1;reply[received+9]=45;
@@ -69,6 +72,7 @@ int main(void){
  onlineDraw();assert(progress()==2000&&volume==45);
  touch=(touchPosition){160,42};onlineInput(KEY_TOUCH);assert(fullPlayer);onlineDraw();
  onlineInput(KEY_B);assert(!fullPlayer&&view==NOW);
+ onlineInput(KEY_UP);assert(requested==50);onlineInput(KEY_DOWN);assert(requested==40);
  tick=5000;assert(progress()==7000);
  tick=16000;autoSync();assert(progress()==2000);
  onlineInput(KEY_R);assert(view==PROFILE&&!strcmp(last,"me"));
@@ -79,9 +83,17 @@ int main(void){
  onlineInput(KEY_LEFT);assert(offsetPage==0);
  onlineInput(KEY_ZL);assert(!strcmp(last,"previous"));
  onlineInput(KEY_ZR);assert(!strcmp(last,"next"));
- for(int i=0;i<5;i++){assert(loadView(shelves[i],0));onlineDraw();}
+ for(int i=0;i<6;i++){assert(loadView(shelves[i],0));onlineDraw();}
  int before=calls;assert(loadView(ALBUMS,0)&&calls==before);
  tick+=46000;assert(loadView(ALBUMS,0)&&calls==before+1);
+ volatileLogin=true;
+ assert(loadView(PLAYLISTS,0));strcpy(cards[0].id,"abcdefghijklmnopqrstuv");strcpy(cards[0].title,"Pinned");
+ pinSelected();openPins();assert(itemCount==1&&!strcmp(cards[0].title,"Pinned"));
+ activate();assert(view==TRACKS);backView();assert(view==PINS);pinSelected();assert(!itemCount);
+ tick+=90000;autoSync();assert(view==PINS&&!itemCount&&!strcmp(miniTitle,"Playing"));
+ strcpy(term,"test");rememberQuery();strcpy(term,"other");rememberQuery();strcpy(term,"test");rememberQuery();
+ assert(!strcmp(personal.recent[0],"test")&&!strcmp(personal.recent[1],"other")&&!personal.recent[2][0]);
+ onlineInput(KEY_Y);assert(recalling);onlineDraw();onlineInput(KEY_X);assert(!recalling&&!personal.recent[0][0]);
  strcpy(term,"test");
  for(int i=0;i<4;i++){assert(loadView(filters[i],0));assert(filter==i);onlineDraw();}
  assert(loadView(ARTISTS,0));strcpy(cards[0].id,"abc");activate();assert(view==ARTIST);

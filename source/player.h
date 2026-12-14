@@ -7,12 +7,12 @@
 __asm__(".pushsection .rodata\n.balign 4\nletters:\n.incbin \"packaging/font.bin\"\n.popsection");
 extern const u8 letters[];
 static unsigned theme;
-static bool motion=true;
+static bool motion=true,night,autoNight=true;
 static const u32 accents[]={0x37ed92,0x65ceff,0xe3aaff,0xffbb69};
 static const u32 inks[]={0x0e1416,0x071728,0x1e1126,0x241811};
-#define GREEN accents[theme]
-#define INK inks[theme]
-#define WHITE 0xf6faf8
+#define GREEN (night?0x84b6a4:accents[theme])
+#define INK (night?0x050609:inks[theme])
+#define WHITE (night?0xc1bcb2:0xf6faf8)
 #define GRAY 0xacb8b7
 static void rawLabel(u8 *p,int x,int y,const char *s,u32 c,int big,int end){
 
