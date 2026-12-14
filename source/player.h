@@ -78,21 +78,13 @@ static void search(void){
  if(swkbdInputText(&kb,result,sizeof result)==SWKBD_BUTTON_CONFIRM)
   snprintf(query,sizeof query,"%s",result);
 }
-#include "library.h"
 #include "pair.h"
+static bool demo;
 static void navigate(int page){
- if(tab==3)disconnectPair();
  tab=page;
- opened=-1;pageNo=chosen=0;
- if(synced&&page!=3){
-  online=true;
-  if(playing)toggle();
- }
  if(tab==1)search();
- if(tab==3)startPair();
+ if(tab==3){demo=false;if(playing)toggle();tab=0;}
 }
-
-#include "cloud_ui.h"
 static int position(void){return loaded?(offset+ndspChnGetSamplePos(0))%COUNT:0;}
 static void seekTo(int x){
  if(!loaded)return;
@@ -115,12 +107,12 @@ static void draw(void){
  rect(t,55,218,290,4,0x354342);rect(t,55,218,pos*290/COUNT,4,GREEN);
  label(t,260,165,saved?"X  Preferiti":"SD non salvata",saved?GRAY:0xff9966,0,396);
  rect(b,0,0,320,240,INK);
- const char *tabs[]={"Home","Cerca","Libreria","Wi-Fi"};
+ const char *tabs[]={"Home","Cerca","Libreria","Spotify"};
  for(int i=0;i<4;i++){
   label(b,16+i*80,6,tabs[i],i==tab?GREEN:GRAY,0,80*i+80);
   if(tab==i)rect(b,12+i*80,26,52,2,GREEN);
  }
- if(online&&tab!=3){drawCloud(t,b);gfxFlushBuffers();gfxSwapBuffers();return;}
+
  if(tab==0){
   const char *groups[]={"Tutti","Recenti","Relax","Energia"};
   for(int i=0;i<4;i++){
@@ -129,10 +121,7 @@ static void draw(void){
   }
  }else label(b,13,38,tab==3?statusLine:tab==2?"Preferiti   /   X per modificare":*query?query:"Tocca Cerca per scrivere",GREEN,0,310);
  listRows();
- if(tab==3){
-  if(ticket[0])showPair(t);
-  for(int i=0;i<3;i++)label(b,14,68+i*32,(const char*[]){"1   Scansiona il QR sul telefono","2   Digita il codice e autorizza","3   Premi Y per ricevere le playlist"}[i],WHITE,0,308);
- }else if(!nr)label(b,16,96,tab==1?"Nessun brano trovato":tab==2?"Tocca + per salvare un brano":"Riproduci un brano per iniziare",GRAY,0,308);
+ if(!nr)label(b,16,96,tab==1?"Nessun brano trovato":tab==2?"Tocca + per salvare un brano":"Riproduci un brano per iniziare",GRAY,0,308);
  for(int i=0;i<nr;i++){
   int j=rows[i],y=62+i*34;
   rect(b,8,y,304,31,j==song?0x19392f:0x192124);
@@ -145,7 +134,7 @@ static void draw(void){
  }
  int x=12+pos*295/COUNT;
  rect(b,12,175,296,4,0x354342);rect(b,12,175,x-12,4,GREEN);rect(b,x-3,172,7,10,GREEN);
- label(b,15,201,"L   Prec.",WHITE,0,100);label(b,244,201,"Succ.   R",WHITE,0,316);
+ label(b,15,201,"ZL Prec.",WHITE,0,100);label(b,244,201,"Succ. ZR",WHITE,0,316);
  rect(b,106,191,108,38,GREEN);label(b,125,200,playing?"A  Pausa":"A  Play",INK,1,214);
  gfxFlushBuffers();gfxSwapBuffers();
 }

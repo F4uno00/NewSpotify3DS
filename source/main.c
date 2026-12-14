@@ -72,6 +72,7 @@ static void rect(u8 *p,int x,int y,int w,int h,u32 rgb){
  }
 }
 #include "player.h"
+#include "online.h"
 int main(void){
  gfxInitDefault();
  // The CIA boot logo is handled by HOME. This screen runs inside the app.
@@ -89,24 +90,33 @@ int main(void){
   }
   gspWaitForVBlank();
  }
+ onlineInit();
  loadPrefs();
  unsigned frame=0;
  while(aptMainLoop()){
   hidScanInput();
   u32 k=hidKeysDown();
   if(k&KEY_START)break;
-  if(cloudInput(k)){}
+  if(!demo){
+   if(k)onlineInput(k);
+   if(!demo){if(k||frame++%15==0)onlineDraw();gspWaitForVBlank();continue;}
+   k=0;
+  }
+  if(k&KEY_SELECT)navigate(3);
+  else if(k&KEY_L)navigate((tab+3)%4);
+  else if(k&KEY_R)navigate((tab+1)%4);
   else if(k&KEY_A)toggle();
-  else if(k&(KEY_L|KEY_LEFT|KEY_UP))selectSong(song-1);
-  else if(k&(KEY_R|KEY_RIGHT|KEY_DOWN))selectSong(song+1);
+  else if(k&(KEY_ZL|KEY_UP))selectSong(song-1);
+  else if(k&(KEY_ZR|KEY_DOWN))selectSong(song+1);
   else if(k&KEY_TOUCH)touch();
   else if(k&KEY_X)favorite(song);
-  else if(k&KEY_Y){if(tab==3)checkPair();else navigate(1);}
+  else if(k&KEY_Y)navigate(1);
   else if(k&KEY_B)navigate(0);
 
+  if(!demo){onlineDraw();continue;}
   if(R_FAILED(error)){
    consoleInit(GFX_TOP,NULL);
-   printf("NewSpotify3DS 0.4.1\nAudio DSP non disponibile: %08lX\nSTART: esci\n",(unsigned long)error);
+   printf("NewSpotify3DS 0.5.0\nAudio DSP non disponibile: %08lX\nSTART: esci\n",(unsigned long)error);
    while(aptMainLoop()){hidScanInput();if(hidKeysDown()&KEY_START)break;gspWaitForVBlank();}
    break;
   }
