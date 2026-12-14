@@ -43,7 +43,7 @@ static long postPair(const char *url,const char *body){
    curl_easy_setopt(c,CURLOPT_WRITEFUNCTION,collect);
    CURLcode result=curl_easy_perform(c);
    if(result==CURLE_OK)curl_easy_getinfo(c,CURLINFO_RESPONSE_CODE,&code);
-   else snprintf(statusLine,sizeof statusLine,"Wi-Fi / TLS: errore %d",result);
+   else snprintf(statusLine,sizeof statusLine,tr("Wi-Fi / TLS: errore %d"),result);
    curl_easy_cleanup(c);
   }
   curl_global_cleanup();
@@ -57,7 +57,7 @@ static void startPair(void){
  long code=postPair(BASE "start","v=6");
  if(code==200&&received==52&&reply[8]==':'&&strspn(reply,"0123456789")==8){
   memcpy(ticket,reply,53);
-  snprintf(statusLine,sizeof statusLine,"Codice: %.8s    /    5 minuti",ticket);
+  snprintf(statusLine,sizeof statusLine,tr("Codice: %.8s    /    5 minuti"),ticket);
  }else if(code==503)strcpy(statusLine,"Configura Client ID sul server");
  else if(code)snprintf(statusLine,sizeof statusLine,"Pair / HTTP %ld",code);
  memset(reply,0,sizeof reply);

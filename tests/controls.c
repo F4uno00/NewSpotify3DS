@@ -19,7 +19,8 @@ static unsigned long long tick;
 #define swkbdInit(...)
 #define swkbdSetHintText(...)
 #define swkbdInputText(...) 0
-#define hidTouchRead(...)
+static touchPosition touch;
+#define hidTouchRead(p) (*(p)=touch)
 #define showPair(...)
 #define disconnectPair()
 #define startPair()
@@ -27,6 +28,7 @@ static unsigned long long tick;
 #define lowPower() 0
 #define tr(s) (s)
 #define label(...)
+#define rawLabel(...)
 static u8 fb[2];
 #define gfxGetFramebuffer(which,...) (fb+(which)-GFX_TOP)
 static void rect(u8 *p,int x,int y,int w,int h,int color){
@@ -63,17 +65,24 @@ int main(void){
  onlineInput(KEY_R);assert(view==FIND&&calls==1);
  onlineInput(KEY_R);assert(view==NOW&&!strcmp(last,"player"));
  onlineDraw();assert(progress()==2000&&volume==45);
+ touch=(touchPosition){160,42};onlineInput(KEY_TOUCH);assert(fullPlayer);onlineDraw();
+ onlineInput(KEY_B);assert(!fullPlayer&&view==NOW);
  tick=5000;assert(progress()==7000);
  tick=16000;autoSync();assert(progress()==2000);
  onlineInput(KEY_R);assert(view==PROFILE&&!strcmp(last,"me"));
  onlineDraw();
- onlineInput(KEY_R);assert(view==HOME&&!strcmp(last,"dashboard"));
+ onlineInput(KEY_R);assert(view==HOME&&!strcmp(last,"browse"));
  onlineInput(KEY_L);assert(view==PROFILE&&!strcmp(last,"me"));
  onlineInput(KEY_R);onlineInput(KEY_RIGHT);assert(offsetPage==3);
  onlineInput(KEY_LEFT);assert(offsetPage==0);
  onlineInput(KEY_ZL);assert(!strcmp(last,"previous"));
  onlineInput(KEY_ZR);assert(!strcmp(last,"next"));
  for(int i=0;i<4;i++){assert(loadView(shelves[i],0));onlineDraw();}
+ strcpy(term,"test");
+ for(int i=0;i<4;i++){assert(loadView(filters[i],0));assert(filter==i);onlineDraw();}
+ assert(loadView(ARTISTS,0));strcpy(cards[0].id,"abc");activate();assert(view==ARTIST);
+ strcpy(cards[0].id,"def");activate();assert(view==ALBUM);
+ backView();assert(view==ARTIST);backView();assert(view==ARTISTS);
  assert(loadView(QUEUE,0));onlineDraw();assert(activeTab()==NOW);
  assert(loadView(DEVICES,0));onlineDraw();assert(activeTab()==NOW);
  assert(loadView(HOME,0));

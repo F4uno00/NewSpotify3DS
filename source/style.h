@@ -31,7 +31,7 @@ static void checkRelease(char *notice){
  int major,minor,patch;
  if(response==200&&sscanf(reply,"%3d.%3d.%3d",&major,&minor,&patch)==3){
   if(major>0||minor>8||(minor==8&&patch>0)){
-   newer=true;snprintf(versionNote,sizeof versionNote,"Nuova versione: %.12s su GitHub",reply);
+   newer=true;snprintf(versionNote,sizeof versionNote,tr("Nuova versione: %.12s su GitHub"),reply);
    strcpy(notice,versionNote);
   }else strcpy(versionNote,"0.8.0 aggiornata");
  }else strcpy(versionNote,"Verifica non disponibile");

@@ -71,7 +71,7 @@ static bool callApi(const char *cmd,const char *arg,int offsetValue){
  if(code==428){message[0]=0;strcpy(statusLine,"Nuovi permessi: premi X per accedere");return false;}
  if(code==401){forget();strcpy(statusLine,"Sessione scaduta. Premi A");return false;}
  snprintf(message,sizeof message,"%s",code==403?"Accesso negato / verifica Premium":code==404?"Avvia Spotify sul telefono":code==429?"Limite Spotify, attendi e riprova":code==400?"Richiesta non disponibile":!code?statusLine:"Errore Spotify. Riprova");
- if(!unlocked)snprintf(statusLine,sizeof statusLine,"%.33s / A riprova",message);
+ if(!unlocked)snprintf(statusLine,sizeof statusLine,tr("%.33s / A riprova"),message);
  return false;
 }
 static bool loadView(int v,int off){
@@ -109,7 +109,7 @@ static void loginStep(bool fresh){
  waitUI("Collegamento...");
  if(fresh||!ticket[0]){startPair();return;}
  long code=postPair(BASE "check",ticket);
- if(code==202){snprintf(statusLine,sizeof statusLine,"In attesa / %.8s",ticket);return;}
+ if(code==202){snprintf(statusLine,sizeof statusLine,tr("In attesa / %.8s"),ticket);return;}
  if(!code||code==429)return;
  disconnectPair();
  if(code!=200||received!=46||memcmp(reply,"V3:",3)||!validKey(reply+3)){
@@ -303,7 +303,7 @@ static void onlineDraw(void){
    rect(t,13+x,41+y,1,1,(rgb[0]<<16)|(rgb[1]<<8)|rgb[2]);
   }
   label(t,206,57,running?"In ascolto":"Pausa",GREEN,0,395);
-  label(t,206,87,c->title,WHITE,1,396);label(t,206,116,c->artist,GRAY,0,396);
+  label(t,206,87,c->title,WHITE,1,396);rawLabel(t,206,116,c->artist,GRAY,0,396);
   progressBar(t,207,158,174,durationMs?(int)((unsigned long long)progress()*174/durationMs):0);
   char stamp[16];clockText(stamp,progress());label(t,206,173,stamp,WHITE,0,380);
   label(t,206,201,*message?message:"B   Indietro",GRAY,0,395);
@@ -317,7 +317,7 @@ static void onlineDraw(void){
   }else label(t,34,100,"Spotify",GREEN,1,125);
   label(t,148,55,(view==TRACKS||view==ALBUM)?heading:view==ARTIST?artistName:view==HOME?"Ascoltati di recente":sections[view],GREEN,0,394);
   label(t,148,86,itemCount?c->title:view==NOW?"Nessun player attivo":view==FIND?"Y   Cerca un brano":"Nessun risultato",WHITE,1,394);
-  if(itemCount)label(t,148,116,c->artist,GRAY,0,394);
+  if(itemCount)rawLabel(t,148,116,c->artist,GRAY,0,394);
   label(t,148,151,view==DEVICES?"A   Trasferisci qui":view==NOW?"Tocca il tempo: schermo intero":"X   Apri su Spotify con QR",GRAY,0,394);
   label(t,18,185,*message?message:volatileLogin?"Sessione non salvata sulla SD":"L/R  Menu     ZL/ZR  Brano     SELECT  Menu",GREEN,0,397);
   label(t,18,210,"Audio sul dispositivo Spotify attivo",GRAY,0,396);
@@ -346,14 +346,14 @@ static void onlineDraw(void){
     }
    }
    int x=cards[i].art?43:13;
-   label(b,x,y-1,cards[i].title,WHITE,0,240);
-   label(b,x,y+(grid?13:17),cards[i].artist,GRAY,0,240);
+   rawLabel(b,x,y-1,cards[i].title,WHITE,0,240);
+   rawLabel(b,x,y+(grid?13:17),cards[i].artist,GRAY,0,240);
    box(b,242,y+2,68,h-4,view==DEVICES?"Usa":collection(view)?"Apri":"Play",i==indexOnPage);
   }
  }
  if(view!=NOW){
   box(b,6,163,78,32,offsetPage?"< Prec.":"-",false);
-  char middle[32];snprintf(middle,sizeof middle,"%s  %d",view==TRACKS||view==ALBUM||view==DEVICES||view==QUEUE||view==ARTIST?"Indietro":searchView(view)?"Cerca":"Aggiorna",offsetPage/3+1);
+  char middle[32];snprintf(middle,sizeof middle,"%s  %d",tr(view==TRACKS||view==ALBUM||view==DEVICES||view==QUEUE||view==ARTIST?"Indietro":searchView(view)?"Cerca":"Aggiorna"),offsetPage/3+1);
   box(b,91,163,137,32,middle,false);
   box(b,235,163,79,32,more?"Succ. >":"-",false);
  }

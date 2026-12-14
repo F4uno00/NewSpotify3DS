@@ -10,7 +10,9 @@ extern const u8 letters[];
 #define INK 0x0e1416
 #define WHITE 0xf6faf8
 #define GRAY 0xacb8b7
-static void label(u8 *p,int x,int y,const char *s,u32 c,int big,int end){
+static void rawLabel(u8 *p,int x,int y,const char *s,u32 c,int big,int end){
+
+ if(y<0||y>220)return;
  for(;*s;s++){
   unsigned k=(unsigned char)*s;
   if(k==195&&s[1]){
@@ -32,6 +34,10 @@ static void label(u8 *p,int x,int y,const char *s,u32 c,int big,int end){
   x+=a[0];
  }
 }
+static void label(u8 *p,int x,int y,const char *s,u32 c,int big,int end){
+ rawLabel(p,x,y,tr(s),c,big,end);
+}
+
 static const char *names[]={"Aurora","Alta marea","Orbita"};
 static const char *tags[]={"Ambient","Synth pop","Elettronica"};
 static int tab,group,rows[3],nr;
@@ -79,7 +85,7 @@ static void listRows(void){
 static void search(void){
  static SwkbdState kb;
  swkbdInit(&kb,SWKBD_TYPE_NORMAL,2,31);
- swkbdSetHintText(&kb,"Titolo o genere");
+ swkbdSetHintText(&kb,tr("Titolo o genere"));
  swkbdSetValidation(&kb,SWKBD_ANYTHING,0,0);
  char result[32]={0};
  if(swkbdInputText(&kb,result,sizeof result)==SWKBD_BUTTON_CONFIRM)

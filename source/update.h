@@ -44,7 +44,7 @@ static bool prepareUpdate(void){
  }
  pendingSize=received-264;
  unsigned v=le32(pending+4);
- snprintf(versionNote,sizeof versionNote,"Installa %u.%u.%u?",v/1000000,(v/1000)%1000,v%1000);
+ snprintf(versionNote,sizeof versionNote,tr("Installa %u.%u.%u?"),v/1000000,(v/1000)%1000,v%1000);
  return true;
 }
 static void installUpdate(void){
@@ -68,5 +68,5 @@ static void installUpdate(void){
  }
  discardUpdate();
  if(R_SUCCEEDED(rc)){restartRequired=true;strcpy(versionNote,"Aggiornato. Riavvia l'app");}
- else snprintf(versionNote,sizeof versionNote,"FBI / errore %08lX",(unsigned long)rc);
+ else snprintf(versionNote,sizeof versionNote,tr("FBI / errore %08lX"),(unsigned long)rc);
 }

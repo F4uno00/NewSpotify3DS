@@ -21,9 +21,9 @@ static void showText(u8 *t,u32 ms){
     if(cut==20)cut=39;
     while(cut&&((unsigned char)line[cut]&192)==128)cut--;
     char half[41];memcpy(half,line,cut);half[cut]=0;
-    label(t,15,110,half,GREEN,1,394);
-    label(t,15,130,line+cut,GREEN,1,394);
-   }else label(t,15,120+j*33,line,j?GRAY:GREEN,!j,394);
+    rawLabel(t,15,110,half,GREEN,1,394);
+    rawLabel(t,15,130,line+cut,GREEN,1,394);
+   }else rawLabel(t,15,120+j*33,line,j?GRAY:GREEN,!j,394);
   }
  }
 }
@@ -43,7 +43,7 @@ static void musicDraw(u8 *t,u8 *b){
  else label(t,18,112,*mpStatus?mpStatus:mpPaused?"In pausa":mpActive?"Riproduzione locale":"A   Riproduci",GRAY,1,392);
  snprintf(str,sizeof str,"%s   /   %s",stamp,mpLength?length:"--:--");
  label(t,17,213,str,GREEN,0,382);
- snprintf(str,sizeof str,"Musica    %d / %d",fileCount?cursor+1:0,fileCount);
+ snprintf(str,sizeof str,tr("Musica    %d / %d"),fileCount?cursor+1:0,fileCount);
  label(b,13,7,str,WHITE,1,227);label(b,235,10,"B   Esci",GRAY,0,317);
  int base=(cursor/4)*4;
  for(int k=0;k<4&&base+k<fileCount;k++)box(b,7,36+k*38,306,35,files[base+k],cursor==base+k);
