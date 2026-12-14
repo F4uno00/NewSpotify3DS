@@ -14,7 +14,7 @@ export function server(client=configured,request=fetch){
  const sessions=new Map();
  return http.createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store');
-  res.setHeader('Referrer-Policy','no-referrer');
+  res.setHeader('Referrer-Policy',req.method==='GET' && req.url.split('?')[0]==='/pair/'?'same-origin':'no-referrer');
   res.setHeader('Content-Security-Policy',"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'");
   res.setHeader('X-Content-Type-Options','nosniff');
   function reply(status,text){
@@ -47,7 +47,10 @@ export function server(client=configured,request=fetch){
   }
   if(post&&path==='/pair/login'){
    const s=sessions.get(new URLSearchParams(body).get('pin'));
-   if(!ready||req.headers.origin!==u.origin||!s||s.state||s.used)return reply(400,page('Codice non valido','<p>Apri di nuovo Wi-Fi sulla console e riprova con un codice nuovo.</p>'));
+   if(req.headers.origin!==new URL(base).origin)return reply(403,page('Browser non riconosciuto','<p>Riapri <a href="/pair/">Pair</a> in Chrome o Safari e riprova.</p>'));
+   if(!ready)return reply(503,page('Servizio non configurato','<p>Controlla il Client ID sul server.</p>'));
+   if(s&&(s.state||s.used))return reply(409,page('Codice già utilizzato','<p>Completa la prima autorizzazione oppure tocca Wi-Fi sul 3DS per un nuovo codice.</p>'));
+   if(!s)return reply(400,page('Codice errato o scaduto','<p>Apri di nuovo Wi-Fi sulla console e riprova con un codice nuovo.</p>'));
    const cookie=random();
    Object.assign(s,{cookie:hash(cookie),state:random(),verifier:random()});
    const params=new URLSearchParams({response_type:'code',client_id,redirect_uri,scope:'playlist-read-private',state:s.state,code_challenge:hash(s.verifier),code_challenge_method:'S256'});

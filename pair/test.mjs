@@ -22,8 +22,14 @@ try{
  assert.equal(ticket.length,52);
  assert.equal((await post('check',ticket)).status,202);
  assert.equal((await post('check',ticket+'x')).status,410);
+ assert.equal((await fetch(base)).headers.get('referrer-policy'),'same-origin');
+ const rejected=await fetch(base+'login',{method:'POST',headers:{Origin:'null'},body:'pin='+ticket.slice(0,8)});
+ assert.equal(rejected.status,403);
+ assert.equal((await post('login','pin=00000000')).status,400);
  const login=await post('login','pin='+ticket.slice(0,8));
  assert.equal(login.status,303);
+ assert.equal(login.headers.get('referrer-policy'),'no-referrer');
+ assert.equal((await post('login','pin='+ticket.slice(0,8))).status,409);
  const params=new URL(login.headers.get('Location')).searchParams;
  challenge=params.get('code_challenge');
  const callback=base+'callback?code=demo&state='+params.get('state');
