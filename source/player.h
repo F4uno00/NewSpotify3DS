@@ -13,6 +13,13 @@ extern const u8 letters[];
 static void label(u8 *p,int x,int y,const char *s,u32 c,int big,int end){
  for(;*s;s++){
   unsigned k=(unsigned char)*s;
+  if(k==195&&s[1]){
+   unsigned next=(unsigned char)*++s;
+   if(next>=128&&next<=191)k="AAAAAAACEEEEIIIIDNOOOOOxOUUUUYTsaaaaaaaceeeeiiiidnooooo/ouuuuyty"[next-128];
+  }else if(k>=192){
+   while(((unsigned char)s[1]&192)==128)++s;
+   k='?';
+  }
   if(k<32||k>126)k='?';
   const u8 *a=letters+441*(big*95+k-32);
   if(x+a[0]>end)break;

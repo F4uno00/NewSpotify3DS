@@ -1,4 +1,5 @@
 #pragma once
+#include <stdlib.h>
 #define CFG "sdmc:/3ds/NewSpotify3DS/options.bin"
 static u8 options[4]={1,1,1,1};
 static bool updateChecked,ptmReady;
@@ -7,6 +8,8 @@ static void prefsLoad(void){
  FILE *f=fopen(CFG,"rb");
  if(f){u8 data[4];if(fread(data,1,4,f)==4)for(int i=0;i<4;i++)options[i]=!!data[i];fclose(f);}
  ptmReady=R_SUCCEEDED(ptmuInit());
+ mkdir("sdmc:/3ds",0777);
+ mkdir("sdmc:/3ds/NewSpotify3DS",0777);
  mkdir("sdmc:/3ds/NewSpotify3DS/lyrics",0777);
 }
 static void toggleOption(int i){

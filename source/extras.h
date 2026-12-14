@@ -8,7 +8,18 @@ static void showText(u8 *t,u32 ms){
  if(!lineCount){label(t,19,123,"Nessun file LRC per questo brano",GRAY,0,390);return;}
  for(int j=-2;j<=2;j++){
   int i=current+j;
-  if(i>=0&&i<lineCount)label(t,15,120+j*33,lyrics[i].words,j?GRAY:GREEN,!j,394);
+  if(i>=0&&i<lineCount){
+   const char *line=lyrics[i].words;
+   if(!j&&strlen(line)>39){
+    size_t cut=39;
+    while(cut>20&&line[cut]!=' ')cut--;
+    if(cut==20)cut=39;
+    while(cut&&((unsigned char)line[cut]&192)==128)cut--;
+    char half[41];memcpy(half,line,cut);half[cut]=0;
+    label(t,15,110,half,GREEN,1,394);
+    label(t,15,130,line+cut,GREEN,1,394);
+   }else label(t,15,120+j*33,line,j?GRAY:GREEN,!j,394);
+  }
  }
 }
 static void syncedText(void){
@@ -75,7 +86,7 @@ static void extraDraw(void){
 static void editTrack(int id){
  Card *c=&cards[indexOnPage];
  panel=BASIC;
- if(!itemCount||!c->play||!c->id[0]){strcpy(message,"Seleziona prima un brano Spotify");return;}
+ if(!itemCount||!c->id[0]||view==PROFILE||view==PLAYLISTS||view==ALBUMS||view==DEVICES||(!c->play&&id==1)){strcpy(message,"Seleziona prima un brano Spotify");return;}
  if(id==3){panel=ASK_REMOVE;return;}
  waitUI("Spotify...");
  if(callApi(id==1?"enqueue":id==2?"save":"unsave",c->id,0)){
