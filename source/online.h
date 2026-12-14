@@ -581,7 +581,7 @@ static void onlineDraw(void){
   if(newer)label(t,12,215,versionNote,GREEN,0,390);
 #endif
   label(b,16,49,statusLine,WHITE,0,316);
-  label(b,16,82,token[0]?"Passaggio alla versione 1.7.0":"1   Scansiona il QR e inserisci il codice",GRAY,0,315);
+  label(b,16,82,token[0]?"Passaggio alla versione 1.7.1":"1   Scansiona il QR e inserisci il codice",GRAY,0,315);
   label(b,16,105,token[0]?"X   Autorizza i nuovi permessi":"2   Autorizza sul telefono, poi premi Y",GRAY,0,315);
   box(b,10,140,156,43,ticket[0]?"Y   Ho autorizzato":"A   Connetti",true);
   box(b,170,140,140,43,"B   MP3 offline",false);
@@ -592,7 +592,7 @@ static void onlineDraw(void){
  backdrop(t,itemCount&&c->art?c->pixels:NULL);
  for(int i=0;i<4;i++){int h=(int[]){5,10,7,4}[i];rect(t,16+5*i,22-h,3,2*h,GREEN);}
  label(t,43,12,"Spotify",GREEN,1,132);
- label(t,127,14,"1.7.0",GRAY,0,207);statusBar(t);
+ label(t,127,14,"1.7.1",GRAY,0,207);statusBar(t);
  if(showLink&&itemCount&&c->qr){
   rect(t,104,35,192,192,WHITE);
   for(int j=0;j<41;j++)for(int i=0;i<41;i++)if(c->modules[j*41+i])rect(t,118+i*4,49+j*4,4,4,0);

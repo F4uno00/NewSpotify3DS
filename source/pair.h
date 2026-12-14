@@ -77,7 +77,7 @@ static long postPair(const char *url,const char *body){return postBytes(url,body
 static void disconnectPair(void){memset(ticket,0,sizeof ticket);}
 static void startPair(void){
  disconnectPair();
- long code=postPair(BASE "start","v=6");
+ long code=postPair(BASE "start","v=7");
  if(code==200&&received==52&&reply[8]==':'&&strspn(reply,"0123456789")==8){
   memcpy(ticket,reply,53);
   snprintf(statusLine,sizeof statusLine,tr("Codice: %.8s    /    5 minuti"),ticket);

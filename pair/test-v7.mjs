@@ -15,6 +15,10 @@ const lib=library(dir,async(url,o)=>{
  return Response.json({release_date:'2022',album_type:'album',total_tracks:1,tracks:{items:[song('a')]}});
 });
 const key=lib.issue({access_token:'mock',refresh_token:'mock',expires_in:3600},true,true,true);
+await assert.rejects(lib.run(key,'',true),e=>e.status===428);
+const streamKey=lib.issue({scope:'streaming',access_token:'test',refresh_token:'mock',expires_in:3600});
+assert.equal(await lib.run(streamKey,'',true),'test');
+await lib.run(streamKey+'\nlogout');
 const run=cmd=>lib.run(key+'\n'+cmd);
 assert((await run('profile')).includes('Like 11 / Playlist 11'));
 const picks=await run('picks');

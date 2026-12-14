@@ -28,7 +28,7 @@ export function library(dir,request){
  function issue(token,modern=false,editable=false,manager=false){
   if(!token.access_token||!token.refresh_token)fail(401);
   const key=randomBytes(32).toString('base64url');
-  save(key,{manager,editable,modern,access:token.access_token,refresh:token.refresh_token,exp:Date.now()+token.expires_in*1000});
+  save(key,{stream:token.scope?.split(' ').includes('streaming')===true,manager,editable,modern,access:token.access_token,refresh:token.refresh_token,exp:Date.now()+token.expires_in*1000});
   return key;
  }
  function expire(){
@@ -36,7 +36,7 @@ export function library(dir,request){
    try{if(Date.now()-statSync(dir+'/'+name).mtimeMs>30*day)rmSync(dir+'/'+name)}catch{}
   }
  }
- async function run(body,client_id){
+ async function run(body,client_id,audio=false){
   const [k,cmd,arg='',start='0']=body.split('\n');
   if(!/^[A-Za-z0-9_-]{43}$/.test(k))fail(401);
   if(busy.has(k))fail(409);
@@ -57,6 +57,7 @@ export function library(dir,request){
     session.access=t.access_token;session.refresh=t.refresh_token||session.refresh;session.exp=Date.now()+1000*t.expires_in;
     save(k,session);
    }
+   if(audio){if(!session.stream)fail(428);return session.access}
    async function api(endpoint,method='GET',data){
     const r=await request('https://api.spotify.com/v1/'+endpoint,{method,signal:AbortSignal.timeout(6500),redirect:'error',
      headers:{Authorization:'Bearer '+session.access,'Content-Type':'application/json'},body:JSON.stringify(data)});
