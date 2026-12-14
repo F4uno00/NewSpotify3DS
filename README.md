@@ -1,12 +1,22 @@
 # NewSpotify3DS
 
-**1.6.0** per Nintendo 3DS e 2DS. App indipendente per controllare Spotify Connect e ascoltare i propri MP3 dalla scheda SD. La musica Spotify esce dal dispositivo scelto. Gli MP3 e la demo vengono riprodotti sulla console.
+**1.7.0** per Nintendo 3DS e 2DS. App indipendente per controllare Spotify Connect e ascoltare i propri MP3 dalla scheda SD. La musica Spotify esce dal dispositivo scelto. Gli MP3 e la demo vengono riprodotti sulla console.
 
-## Come aggiornare dalla 1.5.0 alla 1.6.0
+## Come aggiornare dalla 1.6.0 alla 1.7.0
 
-Nel CIA apri **SELECT → Impostazioni → Verifica → Installa CIA**. Controlla che appaia **1.6.0** e conferma con **A**. Lascia la console alimentata, attendi la chiusura dell’app e riaprila da HOME. Una sessione 1.5.0 valida viene riutilizzata. Se l’installazione fallisce, usa il [QR FBI](#installazione-con-qr-e-fbi) o copia il CIA sulla SD.
+Nel CIA apri **SELECT → Impostazioni → Versione → Verifica → Installa CIA**. Controlla che appaia **1.7.0** e conferma con **A**. Lascia la console alimentata, attendi la chiusura dell’app e riaprila da HOME. Una sessione 1.6.0 valida viene riutilizzata. Se l’installazione fallisce, usa il [QR FBI](#installazione-con-qr-e-fbi) o copia il CIA sulla SD.
 
-## Novità della 1.6.0
+## Novità della 1.7.0
+
+- **Home** evidenzia categorie e selezione. Scorri velocemente per avanzare fino a tre righe extra e tocca per fermarti. L’inerzia richiede animazioni attive e modalità Eco disattivata.
+- **Mini-player**. Tocca il titolo sulla barra in basso per espandere la copertina in Connect. Toccalo di nuovo o premi B per ridurla.
+- **Coda locale**. Y mescola i brani preparati. ZR invia a Spotify solo il brano selezionato. A continua a inviare il primo. Il riordino vale per la coda locale.
+- **Karaoke**. Premi L nel lettore MP3 o in Testi Connect per attivare o chiudere il testo a schermo intero. I file Enhanced LRC evidenziano anche la parola corrente.
+- **Microfono**. Dopo la registrazione controlla il livello e premi X per scartare la prova e tornare alla registrazione. Il guadagno dei segnali deboli viene regolato localmente prima dell’invio confermato.
+- **Timer**. In MP3 premi Y. Per Connect apri Impostazioni, premi R e scegli Timer. Regola i minuti con le frecce o il touch, oppure usa L/R per le durate predefinite. A conferma, B annulla e X disattiva.
+- **Avvio**. La nuova animazione si può saltare con A o con un tocco. Tieni premuto B per entrare negli MP3 offline.
+
+## Funzioni della 1.6.0
 
 - **Per te** alterna gli artisti tra i brani salvati che mancano dagli ascolti recenti. Apri un artista dai risultati per vedere foto, anno, tipo di uscita e numero di tracce, se disponibili.
 - **MP3 → X** apre cinque bande con regolazione da −6 a +6 dB. L/R cambia preset. **MP3 → SELECT** mostra i minuti ascoltati oggi e negli ultimi sette giorni secondo la data della console. I totali degli MP3 rimangono sulla SD.
@@ -55,7 +65,7 @@ Per usare una tua immagine, installa Pillow sul PC ed esegui `python tools/cover
 ### SELECT → Impostazioni → R (Extra)
 
 - **MP3 chiuso** impedisce la sospensione durante la riproduzione MP3. Consuma più batteria. Metti in pausa o esci dal lettore prima di riporre la console. L’opzione è disattivata all’installazione.
-- **Timer** invia una pausa a Spotify Connect dopo 15, 30, 45, 60 o 90 minuti. Premi di nuovo per disattivarlo. Per gli MP3 premi **Y** nel lettore. Un timer sostituisce l’altro. L’app deve restare aperta. Per Connect occorrono rete e dispositivo attivo.
+- **Timer** mette in pausa la musica dopo 1–240 minuti e lascia accesa la console. Per gli MP3 premi **Y** nel lettore. Un timer sostituisce l’altro. L’app deve restare aperta. Per Connect occorrono rete e dispositivo attivo.
 - **Notifiche** mostra per quattro secondi il nuovo titolo quando la sincronizzazione rileva un cambio di brano Spotify.
 - **RGB** permette di scegliere il colore toccando le tre barre. La modalità Notte ha la precedenza. Se il colore è molto scuro l’app usa un colore più leggibile.
 - **LRC online** è facoltativo e disattivato di default. Con Testi MP3 attivo e senza file LRC locale, il 3DS invia a Hostinger solo l’impronta SHA-256 dei primi 64 KiB dell’MP3 per cercare un testo autorizzato. Il servizio può riconoscere il brano dall’impronta. Un file trovato viene salvato accanto all’MP3. Il catalogo iniziale contiene solo le indicazioni temporizzate per il [brano dimostrativo Orbita](docs/Orbita110.mp3). Usa Download raw file, copia il file in `/music/` senza convertirlo e avvialo dal lettore.
@@ -104,7 +114,7 @@ Nella scheda **Cerca** scegli Brani, Artisti, Album o Playlist. Premi Y per camb
 
 **Per te** propone una rotazione giornaliera di massimo 50 preferiti e fino a 50 ascolti recenti senza duplicati. Hanno la precedenza i preferiti che non compaiono nella cronologia. **Recenti** conserva anche le ripetizioni e mostra data e ora UTC. Apri un album per leggere data di uscita, tipo, numero di tracce, disco e durata dei brani.
 
-La console conserva fino a cinque pagine in RAM per 45 secondi. In Home tocca la categoria attiva per rileggere i dati. Connect, dispositivi e coda Spotify restano esclusi dalla cache.
+La console conserva fino a quattro pagine in RAM per 45 secondi, estesi a due minuti per ricerche, artisti e album. In Home tocca la categoria attiva per rileggere i dati. Connect, dispositivi e coda Spotify restano esclusi dalla cache.
 
 Tocca **Recenti**, **Playlist**, **Like** o **Album** sotto la barra principale. Recenti mostra fino a 50 ascolti. Like mostra i brani salvati su Spotify. Seleziona un elemento per vedere la copertina, poi premi A per aprire la raccolta o avviare un singolo brano. Alcuni caratteri non latini ed emoji vengono sostituiti. Il server conserva in RAM fino a 80 copertine ridimensionate per dieci minuti.
 
@@ -132,7 +142,7 @@ Apri Spotify su un telefono, computer o altro dispositivo compatibile. Avvia un 
 | SELECT | Apri il menu delle azioni |
 | START | Esci mantenendo la sessione |
 
-[Versione 1.5.0 provata su console](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/bf40803c9f6b1f61696342d11994836b374913a5/install/NewSpotify3DS.cia) · [Test automatici](https://github.com/F4uno00/NewSpotify3DS/actions/runs/49379806882)
+[Versione 1.6.0 provata su console](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/f2fdb923b3715421dbf9a079769a9434611aa932/install/NewSpotify3DS.cia) · [Test automatici](https://github.com/F4uno00/NewSpotify3DS/actions/runs/49382449900)
 
 ## Installazione con QR e FBI
 
@@ -143,15 +153,15 @@ Bastano la console con FBI e una connessione Internet. Puoi visualizzare questa 
 3. Controlla che il link punti a **raw.githubusercontent.com/F4uno00/NewSpotify3DS/** e conferma con **A**.
 4. Attendi la conferma di FBI e torna al menu HOME.
 
-![Installa NewSpotify3DS 1.6.0 con FBI](docs/FBI.png)
+![Installa NewSpotify3DS 1.7.0 con FBI](docs/FBI.png)
 
-[Scarica direttamente NewSpotify3DS.cia](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/f2fdb923b3715421dbf9a079769a9434611aa932/install/NewSpotify3DS.cia)
+[Scarica direttamente NewSpotify3DS.cia](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/0d2f0bfe4e4f275097c8e8112c9a270aa538e96d/install/NewSpotify3DS.cia)
 
 Il QR punta alla versione indicata in fondo alla pagina. Se FBI non riesce a scaricarla via HTTPS, usa la scheda SD oppure il trasferimento locale.
 
 ## Installazione senza QR tramite scheda SD
 
-1. Sul PC scarica [NewSpotify3DS.cia](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/f2fdb923b3715421dbf9a079769a9434611aa932/install/NewSpotify3DS.cia).
+1. Sul PC scarica [NewSpotify3DS.cia](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/0d2f0bfe4e4f275097c8e8112c9a270aa538e96d/install/NewSpotify3DS.cia).
 2. Spegni la console, inserisci la SD o microSD nel PC e copia il file in **/cias/**. Crea la cartella se manca.
 3. Espelli la scheda, reinseriscila nella console e accendila.
 4. Apri **FBI → SD → cias → NewSpotify3DS.cia → Install CIA** e conferma con **A**.
@@ -163,10 +173,10 @@ Su un PC Windows con Python 3 scarica [NewSpotify3DS-FBI.zip](install/NewSpotify
 
 ## Prova tramite Homebrew Launcher
 
-Se appare ErrDisp, copia [NewSpotify3DS.3dsx](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/f2fdb923b3715421dbf9a079769a9434611aa932/install/NewSpotify3DS.3dsx) nella cartella /3ds/ della SD e avvialo da Homebrew Launcher. Verifica se appare il login o la libreria con sessione valida.
+Se appare ErrDisp, copia [NewSpotify3DS.3dsx](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/0d2f0bfe4e4f275097c8e8112c9a270aa538e96d/install/NewSpotify3DS.3dsx) nella cartella /3ds/ della SD e avvialo da Homebrew Launcher. Verifica se appare il login o la libreria con sessione valida.
 
 ## Versione inclusa
 
-Entrambi i download contengono il CIA della [build 49379806886](https://github.com/F4uno00/NewSpotify3DS/actions/runs/49379806886). Per usare una build successiva, scarica l’artefatto da Actions ed estrai il nuovo CIA nella cartella di Installa.cmd al posto del precedente.
+Entrambi i download contengono il CIA della [build 49382450085](https://github.com/F4uno00/NewSpotify3DS/actions/runs/49382450085). Per usare una build successiva, scarica l’artefatto da Actions ed estrai il nuovo CIA nella cartella di Installa.cmd al posto del precedente.
 
-SHA-256 del CIA incluso: `f04688f2e269af2af2d13c56b44962906341a9ccee7f0f876f04b73d470fe623`.
+SHA-256 del CIA incluso: `e90a0e9a8393c323a0186605f4d2cd2db869009478596bb9049953d2748f0864`.
