@@ -94,7 +94,7 @@ int main(void){
  tick=16000;autoSync();assert(progress()==2000);
  onlineInput(KEY_R);assert(view==PROFILE&&!strcmp(last,"profile"));
  onlineDraw();
- onlineInput(KEY_R);assert(view==HOME&&!strcmp(last,"picks"));
+ int fromProfile=calls;onlineInput(KEY_R);assert(view==HOME&&shelfTotal==7&&calls==fromProfile);
  onlineInput(KEY_L);assert(view==PROFILE&&!strcmp(last,"profile"));
  onlineInput(KEY_R);
  int baseline=calls;
@@ -109,7 +109,6 @@ int main(void){
  onlineInput(KEY_UP);assert(offsetPage==0&&indexOnPage==0);
  scrollShelf(1,true);assert(offsetPage==1&&cards[0].title[0]=='b');
  scrollShelf(-1,true);assert(offsetPage==0&&cards[0].title[0]=='a');
- int baseline=calls;
  for(int i=1;i<=6;i++){onlineInput(KEY_RIGHT);assert(view==shelves[i%6]);}
  onlineInput(KEY_LEFT);assert(view==ALBUMS&&savedShelf==5);
  onlineInput(KEY_R);onlineInput(KEY_L);assert(view==ALBUMS);
