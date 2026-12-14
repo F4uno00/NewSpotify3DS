@@ -44,7 +44,7 @@ static void timerLabel(char *text){
 static void openNews(void){
  welcomeChecked=true;
  FILE *f=fopen(SEEN,"rb");
- if(f){char v[6]={0};size_t n=fread(v,1,5,f);fclose(f);if(n==5&&!strcmp(v,"1.7.2"))return;}
+ if(f){char v[6]={0};size_t n=fread(v,1,5,f);fclose(f);if(n==5&&!strcmp(v,"1.8.0"))return;}
  panel=NEWS;
 }
 static char linkedId[23];
@@ -164,7 +164,7 @@ static void extraDraw(void){
  backdrop(t,itemCount&&cards[indexOnPage].art?cards[indexOnPage].pixels:NULL);
  rect(b,0,0,320,240,INK);statusBar(t);
  if(panel==LOCAL){musicDraw(t,b);if(karaoke)karaokeScreen(t,mpTime);flushUI();return;}
- label(t,16,11,"NewSpotify 3DS   /   1.7.2",GREEN,1,290);
+ label(t,16,11,"NewSpotify 3DS   /   1.8.0",GREEN,1,290);
  label(t,16,46,itemCount?cards[indexOnPage].title:"Spotify",WHITE,1,392);
  if(panel==TIMER_EDIT){
   char timeText[40];snprintf(timeText,sizeof timeText,"%s   /   %d min",editLocal?"MP3":"Connect",editMinutes);
@@ -213,13 +213,13 @@ static void extraDraw(void){
   for(int j=0;j<6;j++)box(b,8,6+j*33,304,30,shelfNames[order[j]],j==focus);
   label(b,12,212,"B   Indietro",GRAY,0,308);
  }else if(panel==NEWS){
-  label(t,16,92,"Novita   /   1.7.2",GREEN,1,390);
-  label(t,16,130,"Spotify Premium   /   Beta",WHITE,1,390);
-  label(t,16,164,"Tocca Audio 3DS in basso",GRAY,0,390);
+  label(t,16,92,"Novita   /   1.8.0",GREEN,1,390);
+  label(t,16,130,"Spotify Premium   /   3DS",WHITE,1,390);
+  label(t,16,164,"A   Play / Pausa   ZL / ZR   Brano",GRAY,0,390);
   label(b,14,18,"Audio 3DS",WHITE,1,310);
-  label(b,14,57,"Seleziona un brano",WHITE,0,310);
-  label(b,14,94,"Audio 3DS   /   B Stop",GREEN,0,310);
-  label(b,14,131,"Impostazioni per categoria",WHITE,0,310);
+  label(b,14,57,"A   Audio sulla console",WHITE,0,310);
+  label(b,14,94,"Tocca la barra per spostarti",GREEN,0,310);
+  label(b,14,131,"R Extra   /   Audio chiuso",WHITE,0,310);
   box(b,10,181,300,46,"A   Continua",true);
  }else if(panel==MORE_OPTIONS){
   rect(t,16,43,366,46,inks[4]);
@@ -228,11 +228,11 @@ static void extraDraw(void){
   rawLabel(t,69,66,"MP3    /    Spotify Connect",customMuted,0,358);
   char colorInfo[60];snprintf(colorInfo,sizeof colorInfo,"Y  %s     X  Reset",tr(colors[colorPart]));
   label(t,16,100,colorInfo,GREEN,1,380);
-  label(t,16,135,"MP3 chiuso: consuma batteria",WHITE,0,390);
+  label(t,16,135,"Audio chiuso: consuma batteria",WHITE,0,390);
   label(t,16,160,"LRC: invia hash a Hostinger",GRAY,0,390);
   char timer[40];timerLabel(timer);
   label(t,16,190,timer,GREEN,0,390);
-  const char *names[]={"MP3 chiuso","LRC online","Notifiche",timer};
+  const char *names[]={"Audio chiuso","LRC online","Notifiche",timer};
   for(int j=0;j<4;j++){
    char str[60];snprintf(str,sizeof str,"%s%s",tr(names[j]),j==3?"":(j==0?keepAwake:j==1?fetchLrc:notifications)?" ON":" OFF");
    box(b,5+157*(j%2),6+36*(j/2),152,32,str,focus==j);
@@ -462,7 +462,7 @@ static void extraInput(u32 k){
  }
  if(panel==NEWS){
   if((k&(KEY_A|KEY_B))||(tap&&y>=181)){
-   FILE *f=fopen(SEEN,"wb");if(f){fwrite("1.7.2",1,5,f);fclose(f);}
+   FILE *f=fopen(SEEN,"wb");if(f){fwrite("1.8.0",1,5,f);fclose(f);}
    panel=BASIC;focus=0;
   }
   return;

@@ -224,7 +224,7 @@ int main(void){
      touchPosition p;hidTouchRead(&p);audioTap=liveTouch(p.px,p.py);
     }
     if(unlocked&&!recalling&&!confirmLogout&&(audioTap||((k&KEY_A)&&(hidKeysHeld()&KEY_X)))){
-     playLive();if(!liveExit)liveResult();if(liveExit)break;frame=0;
+     requestLocal=true;
     }else if(micTap){panel=VOICE;showLink=false;}
     else if(unlocked&&!confirmLogout&&!recalling&&((k&KEY_SELECT)||menuTap)){panel=TOOLS;focus=0;showLink=false;}
     else if(bootSkipped&&!unlocked&&(k&(KEY_A|KEY_X|KEY_Y|KEY_TOUCH))){
@@ -235,6 +235,11 @@ int main(void){
      if(newer)strcpy(message,versionNote);
     }else if(k)onlineInput(k);
     else if(options[3]&&!dragging&&!touchingList)autoSync();
+    if(requestLocal){
+     requestLocal=false;coast=0;touchingList=false;dragging=0;
+     if(unlocked){playLive();if(liveExit)break;}
+     frame=0;
+    }
    }
    if(!unlocked&&!offline)panel=BASIC;
    if(unlocked&&!welcomeChecked)openNews();
@@ -259,7 +264,7 @@ int main(void){
   if(!demo){onlineDraw();continue;}
   if(R_FAILED(error)){
    consoleInit(GFX_TOP,NULL);
-   printf("NewSpotify3DS 1.7.2\nAudio DSP non disponibile: %08lX\nSTART: esci\n",(unsigned long)error);
+   printf("NewSpotify3DS 1.8.0\nAudio DSP non disponibile: %08lX\nSTART: esci\n",(unsigned long)error);
    while(aptMainLoop()){hidScanInput();if(hidKeysDown()&KEY_START)break;gspWaitForVBlank();}
    break;
   }

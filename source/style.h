@@ -44,10 +44,10 @@ static void checkRelease(char *notice){
  long response=postPair(BASE "version","");
  int major,minor,patch;
  if(response==200&&sscanf(reply,"%3d.%3d.%3d",&major,&minor,&patch)==3){
-  if(major>1||(major==1&&(minor>7||(minor==7&&patch>2)))){
+  if(major>1||(major==1&&(minor>8||(minor==8&&patch>0)))){
    newer=true;snprintf(versionNote,sizeof versionNote,tr("Nuova versione: %.12s su GitHub"),reply);
    strcpy(notice,versionNote);
-  }else strcpy(versionNote,"1.7.2 aggiornata");
+  }else strcpy(versionNote,"1.8.0 aggiornata");
  }else strcpy(versionNote,"Verifica non disponibile");
  memset(reply,0,sizeof reply);
 }

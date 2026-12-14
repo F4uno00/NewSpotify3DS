@@ -4,18 +4,39 @@ import {setTimeout as delay} from 'node:timers/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 
-let active=false;
+let active=false,warm;
+async function dispose(ctx){
+ if(!ctx)return;
+ clearTimeout(ctx.timer);
+ if(ctx.browser)await ctx.browser.close().catch(()=>{});
+ ctx.pulse?.kill();
+ try{rmSync(ctx.dir,{recursive:true,force:true,maxRetries:3})}catch{}
+}
+export function audioBody(track,position){
+ const body={uris:['spotify:track:'+track]};
+ if(position>0)body.position_ms=position;
+ return body;
+}
 const base='/opt/newspotify3ds/audio-probe';
 const modules=base+'/usr/lib/pulse-17.0+dfsg1/modules';
 const libs=base+'/usr/lib/x86_64-linux-gnu';
 const origin='http://127.0.0.1/';
-export async function playAudio(res,access,track,test=false){
+export async function playAudio(res,access,track,test=false,position=null,owner=null){
+ for(let i=0;active&&i<20&&owner;i++)await delay(100);
+ if(res.destroyed)return;
  if(active){res.writeHead(429);res.end();return}
- const dir=mkdtempSync(join(tmpdir(),'ns-audio-'));
  active=true;
+ let saved=warm;warm=null;
+ if(saved)clearTimeout(saved.timer);
+ if(saved&&(!owner||owner!==saved.owner||access!==saved.access||!saved.browser.connected||saved.pulse.exitCode!==null||Date.now()-saved.created>1800000)){
+  await dispose(saved);saved=null;
+ }
+ let dir;
+ try{dir=saved?.dir||mkdtempSync(join(tmpdir(),'ns-audio-'))}catch(e){active=false;throw e}
+ const created=saved?.created||Date.now();
  const env={PATH:'/usr/bin:/bin',HOME:dir,XDG_RUNTIME_DIR:dir,PULSE_SERVER:'unix:'+dir+'/sock',
   LD_LIBRARY_PATH:[libs,libs+'/pulseaudio',modules].join(':')};
- let browser,pulse,monitor,done=false,status=503;
+ let browser,pulse,page,device,monitor,done=false,status=503,audible=false;
  const stopped=()=>done||res.destroyed;
  const stop=()=>{done=true};
  res.once('close',stop);
@@ -24,6 +45,10 @@ export async function playAudio(res,access,track,test=false){
   child.on('error',stop);child.on('exit',stop);return child;
  };
  try{
+  if(saved){
+   ({browser,pulse,page,device}=saved);
+   saved.events.stop=stop;pulse.on('exit',stop);pulse.on('error',stop);
+  }else{
   const {default:puppeteer}=await import('puppeteer-core');
   pulse=spawnAudio('pulseaudio',['-n','--daemonize=no','--exit-idle-time=-1','--use-pid-file=no','--dl-search-path='+modules,
    '-L','module-null-sink sink_name=console rate=44100 channels=2','-L','module-native-protocol-unix socket='+dir+'/sock auth-anonymous=1']);
@@ -32,7 +57,7 @@ export async function playAudio(res,access,track,test=false){
   browser=await puppeteer.launch({executablePath:base+'/opt/google/chrome/chrome',env,pipe:true,
    userDataDir:dir+'/profile',headless:true,ignoreDefaultArgs:['--mute-audio'],
    args:['--disable-gpu','--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required'],timeout:12000});
-  const page=await browser.newPage();
+  page=await browser.newPage();
   await page.setRequestInterception(true);
   page.on('request',req=>{
    const url=req.url();
@@ -41,10 +66,12 @@ export async function playAudio(res,access,track,test=false){
    action.catch(()=>{});
   });
   await page.goto(origin,{timeout:5000});
-  await page.exposeFunction('endSession',stop);
+  const events={stop};page.audioEvents=events;
+  await page.exposeFunction('endSession',()=>events.stop());
   if(stopped())return;
   if(test===true){
-   await page.evaluate(()=>{const ctx=new AudioContext(),osc=ctx.createOscillator();osc.connect(ctx.destination);osc.start();osc.stop(4)});
+   device='probe';
+   await page.evaluate(()=>{window.player={pause:async()=>{},removeListener:()=>{}}});
   }else{
    await page.evaluate(()=>{window.onSpotifyWebPlaybackSDKReady=()=>window.loaded=true});
    await page.addScriptTag({url:'https://sdk.scdn.co/spotify-player.js'});
@@ -57,7 +84,7 @@ export async function playAudio(res,access,track,test=false){
     }));
     res.writeHead(204);res.end();return;
    }
-   const device=await page.evaluate(token=>new Promise(resolve=>{
+   device=await page.evaluate(token=>new Promise(resolve=>{
     const player=window.player=new Spotify.Player({name:'NewSpotify3DS',getOAuthToken:cb=>cb(token),volume:0.8});
     const timeout=setTimeout(()=>resolve(null),15000);
     player.addListener('ready',({device_id})=>{clearTimeout(timeout);resolve(device_id)});
@@ -66,14 +93,22 @@ export async function playAudio(res,access,track,test=false){
     player.connect().catch(()=>resolve(null));
    }),access);
    if(!device||stopped()){status=424;return}
+  }
+  }
+  if(test===true){
+   await page.evaluate(()=>{const ctx=new AudioContext(),osc=ctx.createOscillator();osc.connect(ctx.destination);osc.start();osc.stop(4)});
+   res.setHeader('X-Probe-Reused',saved?'yes':'no');
+  }
+  if(!test){
+   if(stopped())return;
    const r=await fetch('https://api.spotify.com/v1/me/player/play?device_id='+encodeURIComponent(device),{
     method:'PUT',headers:{Authorization:'Bearer '+access,'Content-Type':'application/json'},
-    body:JSON.stringify({uris:['spotify:track:'+track]}),redirect:'error',signal:AbortSignal.timeout(6000)});
+    body:JSON.stringify(audioBody(track,position)),redirect:'error',signal:AbortSignal.timeout(6000)});
    if(!r.ok){status=r.status;return}
    await page.evaluate(id=>{
     let playing=false;
-    const timeout=setTimeout(()=>{if(!playing)window.endSession()},16000);
-    window.player.addListener('player_state_changed',state=>{
+    const timeout=window.trackTimeout=setTimeout(()=>{if(!playing)window.endSession()},16000);
+    window.player.addListener('player_state_changed',window.trackListener=state=>{
      if(!state)return;
      if(state.track_window.current_track.id!==id){if(playing)window.endSession();return}
      if(!state.paused){playing=true;clearTimeout(timeout)}
@@ -84,7 +119,7 @@ export async function playAudio(res,access,track,test=false){
   }
   if(stopped())return;
   monitor=spawnAudio('parec',['--raw','--format=s16le','--rate=24000','--channels=2','--latency-msec=100','-d','console.monitor']);
-  const start=Date.now();let audible=false,blocked=0;
+  const start=Date.now();let blocked=0;
   monitor.stdout.on('data',buf=>{
    if(stopped())return;
    if(!audible){
@@ -101,9 +136,22 @@ export async function playAudio(res,access,track,test=false){
  finally{
   done=true;
   monitor?.kill();
-  if(browser)await browser.close().catch(()=>{});
-  pulse?.kill();
+  if(pulse){pulse.removeListener('exit',stop);pulse.removeListener('error',stop)}
   if(!res.destroyed){if(!res.headersSent)res.writeHead(status);res.end()}
-  try{rmSync(dir,{recursive:true,force:true,maxRetries:3})}finally{active=false}
+  if(position!==null&&owner&&audible&&page&&device&&browser.connected){
+   try{
+    page.audioEvents.stop=()=>{};
+    await Promise.race([page.evaluate(async()=>{
+     clearTimeout(window.trackTimeout);
+     window.player.removeListener('player_state_changed',window.trackListener);
+     await window.player.pause();
+    }),delay(1600).then(()=>{throw Error('timeout')})]);
+    const ctx={dir,pulse,browser,page,device,access,owner,created,events:page.audioEvents};
+    ctx.timer=setTimeout(()=>{if(warm===ctx){warm=null;void dispose(ctx)}},15000);
+    warm=ctx;
+   }catch{}
+  }
+  if(!warm)await dispose({dir,pulse,browser});
+  active=false;
  }
 }

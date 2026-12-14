@@ -3,6 +3,9 @@ import {library} from './library.mjs';
 import {mkdtempSync,rmdirSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
+import {audioBody} from './audio.mjs';
+assert.deepEqual(audioBody('song',0),{uris:['spotify:track:song']});
+assert.equal(audioBody('song',58200).position_ms,58200);
 const dir=mkdtempSync(join(tmpdir(),'ns9-'));
 const song=c=>({type:'track',id:c.repeat(22),name:c,track_number:4,duration_ms:201000});
 const lib=library(dir,async(url,o)=>{
@@ -22,7 +25,7 @@ await lib.run(streamKey+'\nlogout');
 const run=cmd=>lib.run(key+'\n'+cmd);
 assert((await run('profile')).includes('Like 11 / Playlist 11'));
 const picks=await run('picks');
-assert.equal(picks[2],3);assert.equal(picks[4],99);
+assert.equal(picks.readUInt32LE(128),201000);assert.equal(picks[2],3);assert.equal(picks[4],99);
 assert((await run('history')).includes('2026-01-03 11:00 UTC'));
 const ahead=await run('history\nahead\n0');
 assert.equal(ahead[1],54);assert.equal(ahead[2],6);assert.equal(ahead[3],1);

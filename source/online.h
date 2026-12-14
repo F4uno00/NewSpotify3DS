@@ -11,7 +11,7 @@ static const char *verbs[]={"picks","search","player","profile","list","home","l
 static const int filters[]={FIND,ARTISTS,DISCS,MIXES};
 static int parentView,parentPage,parentIndex,artistOrigin,filter;
 static char artistId[23],artistName[49];
-static bool fullPlayer,resetSlide=true;
+static bool fullPlayer,resetSlide=true,requestLocal;
 static bool searchView(int v){return v==FIND||v==ARTISTS||v==DISCS||v==MIXES;}
 static bool collection(int v){return v==PINS||v==PLAYLISTS||v==ALBUMS||v==DISCS||v==MIXES||v==ARTIST||v==ARTISTS;}
 static const char *shelfNames[]={"Per te","Fisse","Recenti","Playlist","Like","Album"};
@@ -355,7 +355,7 @@ static void activate(void){
    hasAlbumArt=c->art;memcpy(albumArt,c->pixels,sizeof albumArt);
    loadView(ALBUM,0);
   }else loadView(TRACKS,0);
- }else if(c->play)remoteControl("play",c->id);
+ }else if(c->play)requestLocal=true;
  else strcpy(message,"Elemento non riproducibile");
 }
 static void changeShelf(int direction){
@@ -588,7 +588,7 @@ static void onlineDraw(void){
   if(newer)label(t,12,215,versionNote,GREEN,0,390);
 #endif
   label(b,16,49,statusLine,WHITE,0,316);
-  label(b,16,82,token[0]?"Passaggio alla versione 1.7.2":"1   Scansiona il QR e inserisci il codice",GRAY,0,315);
+  label(b,16,82,token[0]?"Passaggio alla versione 1.8.0":"1   Scansiona il QR e inserisci il codice",GRAY,0,315);
   label(b,16,105,token[0]?"X   Autorizza i nuovi permessi":"2   Autorizza sul telefono, poi premi Y",GRAY,0,315);
   box(b,10,140,156,43,ticket[0]?"Y   Ho autorizzato":"A   Connetti",true);
   box(b,170,140,140,43,"B   MP3 offline",false);
@@ -599,7 +599,7 @@ static void onlineDraw(void){
  backdrop(t,itemCount&&c->art?c->pixels:NULL);
  for(int i=0;i<4;i++){int h=(int[]){5,10,7,4}[i];rect(t,16+5*i,22-h,3,2*h,GREEN);}
  label(t,43,12,"Spotify",GREEN,1,132);
- label(t,127,14,"1.7.2",GRAY,0,207);statusBar(t);
+ label(t,127,14,"1.8.0",GRAY,0,207);statusBar(t);
  if(showLink&&itemCount&&c->qr){
   rect(t,104,35,192,192,WHITE);
   for(int j=0;j<41;j++)for(int i=0;i<41;i++)if(c->modules[j*41+i])rect(t,118+i*4,49+j*4,4,4,0);
@@ -682,7 +682,7 @@ static void onlineDraw(void){
    if(canLike(i))heart(b,y+h/2-7);
    rawLabel(b,x,y+(list?2:-1),cards[i].title,WHITE,0,end);
    rawLabel(b,x,y+(list?22:grid?13:17),cards[i].artist,GRAY,0,end);
-   box(b,242,y+2,68,h-4,view==DEVICES?"Usa":collection(view)?"Apri":"Play",i==indexOnPage);
+   box(b,242,y+2,68,h-4,view==DEVICES?"Usa":collection(view)?"Apri":"3DS",i==indexOnPage);
   }
  }
  if(shelf(view)&&itemCount){
@@ -753,4 +753,20 @@ static void onlineDraw(void){
  last=view;resetSlide=lowPower();
 #endif
  flushUI();
+}
+
+static bool nextPlayable(int dir){
+ for(int skipped=0;skipped<60;skipped++){
+  int next=indexOnPage+dir;
+  if(next>=0&&next<itemCount)indexOnPage=next;
+  else{
+   if(dir>0?!more:!offsetPage)return false;
+   int target=dir>0?offsetPage+itemCount:offsetPage-1;
+   int base=target/3*3;
+   if(!loadView(view,base)||target-base>=itemCount)return false;
+   indexOnPage=target-base;
+  }
+  if(cards[indexOnPage].play&&strlen(cards[indexOnPage].id)==22)return true;
+ }
+ return false;
 }

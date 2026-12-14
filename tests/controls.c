@@ -64,6 +64,14 @@ static long postPair(const char *url,const char *body){
   received=8+n*sizeof(Card);reply[received-4]=7;
   for(int j=0;j<n;j++){reply[27+j*sizeof(Card)]='a'+first+j;reply[125+j*sizeof(Card)]=1;}
  }
+ if(!strcmp(last,"list")){
+  int off=atoi(strrchr(body,'\n')+1);
+  reply[3]=off<3;
+  for(int j=0;j<3;j++){
+   memset(reply+4+j*sizeof(Card),'a'+j+off,22);
+   reply[124+j*sizeof(Card)]=(off+j!=2);
+  }
+ }
  if(!strcmp(last,"record"))received+=64;
  if(!strcmp(last,"player")){
   memcpy(reply+27,"Playing",8);
@@ -139,7 +147,13 @@ int main(void){
  volatileLogin=true;
  assert(loadView(PLAYLISTS,0));strcpy(cards[0].id,"abcdefghijklmnopqrstuv");strcpy(cards[0].title,"Pinned");
  pinSelected();openPins();assert(itemCount==1&&!strcmp(cards[0].title,"Pinned"));
- activate();assert(view==TRACKS);backView();assert(view==PINS);pinSelected();assert(!itemCount);
+ activate();assert(view==TRACKS);
+ onlineInput(KEY_A);assert(requestLocal);requestLocal=false;
+ assert(nextPlayable(1)&&indexOnPage==1);
+ assert(nextPlayable(1)&&offsetPage==3&&indexOnPage==0);
+ assert(nextPlayable(-1)&&offsetPage==0&&indexOnPage==1);
+ assert(nextPlayable(1)&&nextPlayable(1)&&nextPlayable(1)&&!nextPlayable(1));
+ backView();assert(view==PINS);pinSelected();assert(!itemCount);
  tick+=90000;autoSync();assert(view==PINS&&!itemCount&&!strcmp(miniTitle,"Playing"));
  strcpy(term,"test");rememberQuery();strcpy(term,"other");rememberQuery();strcpy(term,"test");rememberQuery();
  assert(!strcmp(personal.recent[0],"test")&&!strcmp(personal.recent[1],"other")&&!personal.recent[2][0]);

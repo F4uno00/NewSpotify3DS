@@ -125,7 +125,7 @@ export function library(dir,request){
    let total=0;
    const offset=Number(start),params='limit='+count+'&offset='+offset;
    let rows=[],more=false,extra=Buffer.alloc(0);
-   const track=t=>({type:'track',id:t?.id,title:t?.name||'Non disponibile',subtitle:t?.artists?.map(a=>a.name).join(', ')||t?.show?.name,images:t?.album?.images||t?.images,play:t?.type==='track'&&t?.is_playable!==false&&!t?.is_local});
+   const track=t=>({type:'track',duration:t?.duration_ms,id:t?.id,title:t?.name||'Non disponibile',subtitle:t?.artists?.map(a=>a.name).join(', ')||t?.show?.name,images:t?.album?.images||t?.images,play:t?.type==='track'&&t?.is_playable!==false&&!t?.is_local});
    if(cmd==='picks'||cmd==='history'){
     const recent=await api('me/player/recently-played?limit=50');
     let all=recent.items.filter(x=>idOK(x.track?.id));
@@ -240,6 +240,7 @@ export function library(dir,request){
     const meta=Buffer.alloc(128);
     meta.write(id,0);meta.write(clean(r.title,48)||'Spotify',23);meta.write(clean(r.subtitle,47),72);
     meta[120]=r.play&&id?1:0;meta[121]=art?1:0;meta[122]=qr[0];
+    if(Number.isInteger(r.duration)&&r.duration>0&&r.duration<=86400000)meta.writeUInt32LE(r.duration,124);
     if(r.type==='device'&&/^[a-zA-Z0-9._:-]{1,96}$/.test(r.device||''))qr.write(r.device,0);
     return Buffer.concat([meta,art||Buffer.alloc(112*112*3),qr]);
    }));

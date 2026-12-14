@@ -47,7 +47,7 @@ export function server(client=configured,request=fetch,dir='/var/lib/newspotify3
   const u=new URL(req.url,base), path=u.pathname, post=req.method==='POST';
   const client_id=client(),ready=/^[A-Za-z0-9]{32}$/.test(client_id);
   if(!post&&path==='/pair/')return reply(200,page('Collega il tuo 3DS',ready?
-   '<p>Inserisci il codice mostrato dalla tua console. Autorizza solo un dispositivo che hai davanti.</p><form action="/pair/login" method="post"><input aria-label="Codice della console" name="pin" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" required placeholder="00000000" autocomplete="off"><button>Continua con Spotify</button></form><small>Progetto indipendente. La beta 1.7.1 chiede anche streaming e accesso email per il lettore web Premium su Hostinger. Il flusso audio passa al 3DS tramite HTTPS. La 1.7.0 legge profilo, ascolti recenti, libreria e playlist. Consente di creare e modificare playlist e preferiti e controllare Spotify Connect e la coda. I token restano cifrati sul server fino alla disconnessione o alla scadenza. La chiave sulla SD permette di usare la sessione. Associa solo la tua console. Nessuna password viene richiesta qui.</small>':
+   '<p>Inserisci il codice mostrato dalla tua console. Autorizza solo un dispositivo che hai davanti.</p><form action="/pair/login" method="post"><input aria-label="Codice della console" name="pin" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" required placeholder="00000000" autocomplete="off"><button>Continua con Spotify</button></form><small>Progetto indipendente. La versione 1.8.0 chiede anche streaming e accesso email per il lettore web Premium su Hostinger. Il flusso audio passa al 3DS tramite HTTPS. L’app legge profilo, ascolti recenti, libreria e playlist. Consente di creare e modificare playlist e preferiti e controllare Spotify Connect e la coda. I token restano cifrati sul server fino alla disconnessione o alla scadenza. La chiave sulla SD permette di usare la sessione. Associa solo la tua console. Nessuna password viene richiesta qui.</small>':
    '<p>Configurazione Spotify in attesa del Client ID. Riprova dopo l’attivazione sul server.</p>'));
   if(post&&path==='/pair/voice'){
    const size=Number(req.headers['content-length']);
@@ -88,10 +88,11 @@ export function server(client=configured,request=fetch,dir='/var/lib/newspotify3
    return reply(200,version);
   }
   if(post&&path==='/pair/audio'){
-   if(!/^[A-Za-z0-9_-]{43}[A-Za-z0-9]{22}$/.test(body))return reply(400,'invalid');
+   const params=/^[A-Za-z0-9_-]{43}([A-Za-z0-9]{22})(?::([0-9]{1,8}))?$/.exec(body);
+   if(!params||Number(params[2])>86400000)return reply(400,'invalid');
    try{
     const access=await lib.run(body.slice(0,43),client_id,true);
-    if(!res.destroyed)await playAudio(res,access,body.slice(43));
+    if(!res.destroyed)await playAudio(res,access,params[1],false,params[2]===undefined?null:Number(params[2]),body.slice(0,43));
    }catch(e){if(!res.headersSent)reply(e.status||503,'audio');else res.destroy()}
    return;
   }
