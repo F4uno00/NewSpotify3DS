@@ -504,6 +504,16 @@ static void playerPanel(u8 *b){
  box(b,162,118,152,35,(const char*[]){"Ripeti   OFF","Ripeti   tutto","Ripeti   brano"}[repeatMode],repeatMode!=0);
  box(b,6,161,121,34,"Dispositivi",false);box(b,132,161,82,34,"Coda",false);box(b,219,161,95,34,"Aggiorna",false);
 }
+// A list column is 138 BGR pixels stored bottom-to-top.
+static void blendColumn(u8 *dst,const u8 *src,int shift,int direction){
+ if(direction>0){
+  memmove(dst,dst+3*shift,3*(138-shift));
+  memcpy(dst+3*(138-shift),src+3*92,3*shift);
+ }else{
+  memmove(dst+3*shift,dst,3*(138-shift));
+  memcpy(dst,src+3*(46-shift),3*shift);
+ }
+}
 static void onlineDraw(void){
  u8 *t=gfxGetFramebuffer(GFX_TOP,GFX_LEFT,NULL,NULL),*b=gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,NULL,NULL);
  rect(t,0,0,400,240,INK);rect(b,0,0,320,240,INK);
@@ -638,18 +648,7 @@ static void onlineDraw(void){
    if(captured!=slideStart){memcpy(next,previous,sizeof next);captured=slideStart;}
    int rest=115-(int)elapsed;
    int shift=46*rest*rest/(115*115);
-   // Columns are stored bottom-to-top. Only animate the 138-pixel list.
-   for(int x=0;x<313;x++){
-    u8 *dst=b+720*x+3*40;
-    const u8 *src=next+720*x+3*40;
-    if(slideDirection>0){
-     memmove(dst, dst+3*shift,3*(138-shift));
-     memcpy(dst+3*(138-shift),src+3*(138-shift),3*shift);
-    }else{
-     memmove(dst+3*shift,dst,3*(138-shift));
-     memcpy(dst,src,3*shift);
-    }
-   }
+   for(int x=0;x<313;x++)blendColumn(b+720*x+120,next+720*x+120,shift,slideDirection);
   }
  }
  if(!resetSlide&&!lowPower()&&last>=0&&last!=view){

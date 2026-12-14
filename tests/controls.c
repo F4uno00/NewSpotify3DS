@@ -74,6 +74,12 @@ static long postPair(const char *url,const char *body){
  return 200;
 }
 int main(void){
+ for(int direction=-1;direction<=1;direction+=2)for(int shift=0;shift<=46;shift++){
+  u8 prev[414],dst[414];
+  for(int j=0;j<414;j++){prev[j]=50+j/3;dst[j]=prev[j]-46*direction;}
+  blendColumn(dst,prev,shift,direction);
+  for(int j=0;j<414;j++)assert(dst[j]==prev[j]-(46-shift)*direction);
+ }
  assert(padDirection(25,2)==0&&padDirection(70,70)==0&&padDirection(0,-130)==KEY_DOWN);
  assert(padDirection(90,5)==KEY_RIGHT&&padDirection(-90,5)==KEY_LEFT&&padDirection(5,90)==KEY_UP);
  onlineDraw();
