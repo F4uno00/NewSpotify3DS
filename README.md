@@ -1,19 +1,29 @@
 # NewSpotify3DS
 
-**1.3.0** per Nintendo 3DS e 2DS. App indipendente per controllare Spotify Connect e ascoltare i propri MP3 dalla scheda SD. La musica Spotify esce dal dispositivo scelto. Gli MP3 e la demo vengono riprodotti sulla console.
+**1.4.0** per Nintendo 3DS e 2DS. App indipendente per controllare Spotify Connect e ascoltare i propri MP3 dalla scheda SD. La musica Spotify esce dal dispositivo scelto. Gli MP3 e la demo vengono riprodotti sulla console.
 
-## Come aggiornare dalla 1.2.0 alla 1.3.0
+## Come aggiornare dalla 1.3.0 alla 1.4.0
 
-Nel CIA apri **SELECT → Impostazioni → Verifica → Installa CIA**. Controlla che appaia **1.3.0** e conferma con **A**. Lascia la console alimentata, attendi la chiusura dell’app e riaprila da HOME. Una sessione 1.2.0 valida viene riutilizzata. Se l’installazione fallisce, usa il [QR FBI](#installazione-con-qr-e-fbi) o copia il CIA sulla SD.
+Nel CIA apri **SELECT → Impostazioni → Verifica → Installa CIA**. Controlla che appaia **1.4.0** e conferma con **A**. Lascia la console alimentata, attendi la chiusura dell’app e riaprila da HOME. Una sessione 1.3.0 valida viene riutilizzata. Se l’installazione fallisce, usa il [QR FBI](#installazione-con-qr-e-fbi) o copia il CIA sulla SD.
 
-## Navigazione della 1.3.0
+## Novità della 1.4.0
+
+- **MP3 offline**. Tieni premuto **B** durante la schermata iniziale per saltare le richieste di rete, oppure premi B nella schermata di login. Usa la cartella `/music/` sulla SD. B nel lettore torna al login, START chiude l’app. La sessione già salvata rimane sulla SD.
+- **Visualizzatore**. R alterna le barre animate del segnale MP3 e la vista dei testi locali. X apre l’equalizzatore. L/R cambiano preset tra Flat, Bass Boost, Rock, Pop e Jazz. A azzera le regolazioni.
+- **Ordine Home**. Apri SELECT → Impostazioni → L. Scegli una sezione con su/giù e spostala con sinistra/destra. X ripristina l’ordine iniziale. B torna alle impostazioni.
+- **Playlist**. Seleziona una playlist o aprila. In SELECT → Playlist scegli In ordine o Casuale. Il comando cambia la modalità casuale del dispositivo Spotify attivo e avvia la playlist. Richiede Premium. Spotify può applicare i due comandi in tempi diversi.
+- **Cuore**. Toccalo per salvare il brano nei preferiti Spotify. Il cuore è un pulsante di aggiunta. Per rimuovere un preferito usa SELECT → Togli dai preferiti.
+- **Dispositivi**. In Connect apri Dispositivi. A trasferisce la sessione, X trasferisce e avvia la musica. Aggiorna ricarica l’elenco, B torna a Connect. La lista indica tipo, dispositivo attivo e volume quando disponibili.
+- **Ricerca**. Premi Y e seleziona una ricerca recente. Destra apre il testo modificabile, SELECT elimina la singola voce e X cancella la cronologia.
+
+## Navigazione
 
 - **Circle Pad** in Home. Inclinalo in verticale per scorrere e spingilo più a fondo per accelerare. Spostalo a sinistra o destra per cambiare categoria. Riportalo al centro prima di cambiare direzione.
 - La barra laterale indica la posizione nella lista. La console salva sulla SD l’ultima categoria scelta e la riapre dalla prima riga quando torni in Home o riavvii l’app.
 - Le copertine nella vista standard passano da 112 a 140 pixel per lato. I titoli lunghi scorrono sullo schermo superiore dopo una breve pausa. Puoi disattivare il movimento in **Impostazioni → Animazioni**.
 - La Home carica fino a sei elementi per richiesta e tiene pronte fino a tre righe successive. Il precaricamento riguarda solo dati e immagini. **Eco** mantiene gruppi da tre e sospende le animazioni. La prima richiesta può essere più lenta su reti deboli.
 
-- **Sinistra e destra** in Home passano tra Per te, Fisse, Recenti, Playlist, Like e Album. Da Album puoi tornare a Per te con destra.
+- **Sinistra e destra** in Home con l’ordine iniziale passano tra Per te, Fisse, Recenti, Playlist, Like e Album. Da Album puoi tornare a Per te con destra.
 - **Su e giù** scorrono una riga alla volta. Tieni premuto per continuare oppure trascina la lista con lo stilo. Le righe successive vengono caricate automaticamente, con una possibile breve attesa sulla rete.
 - Tocca una riga per selezionarla, poi **Play** o **Apri** per attivarla. Tocca di nuovo la categoria attiva per aggiornare la lista e tornare all’inizio.
 - In **Connect** trascina la posizione o il volume e solleva lo stilo per applicare il valore.
@@ -42,7 +52,7 @@ Con una sessione salvata, nomi e identificativi delle playlist fissate e ricerch
 
 1. Installa il CIA con FBI. Verifica Wi-Fi, data e ora. Se compare **Nuovi permessi**, premi **X** per sostituire la vecchia sessione. Spotify chiederà di consentire anche le modifiche alle playlist pubbliche e private.
 2. Inquadra il QR sullo schermo superiore con il telefono o apri [Pair](https://srv1397421.hstgr.cloud/pair/). Inserisci il codice entro cinque minuti e autorizza Spotify.
-3. Premi **Y** sulla console entro 90 secondi. L’app verifica la sessione online a ogni avvio, anche prima dell’accesso alla musica locale.
+3. Premi **Y** sulla console entro 90 secondi. Per gli MP3 offline usa B all’avvio.
 
 Le chiavi della sessione sulla SD in `/3ds/NewSpotify3DS/session.bin` sono personali. Non condividere questo file. Il server conserva i token Spotify cifrati. Usa **Profilo → Disconnetti** per eliminare la sessione. Se perdi la console, revoca l’accesso dalle [app del tuo account Spotify](https://www.spotify.com/account/apps/).
 
@@ -56,7 +66,7 @@ Premi **SELECT** oppure tocca **Profilo → Menu**. Usa la croce direzionale e A
 - **Salva nei preferiti** modifica la libreria Spotify. **Togli dai preferiti** richiede conferma.
 - **MP3 dalla SD** elenca fino a 256 file direttamente in `/music/`, senza sottocartelle. Usa su/giù per scegliere, sinistra/destra per scorrere quattro file, A per avviare o mettere in pausa, ZL/ZR per cambiare brano e B per fermarti e uscire. Il lettore prosegue in ordine alfabetico.
 - **Testi Connect** mostra il testo sincronizzato del brano attivo se è presente il file LRC sulla SD. A controlla la pausa e ZL/ZR cambiano brano.
-- **Impostazioni** salva sulla SD le preferenze per sfondo dinamico, testi MP3, controllo aggiornamenti e sincronizzazione Connect. Il controllo versione confronta la build con il servizio Hostinger dopo il login o su richiesta. L’installazione resta manuale tramite FBI.
+- **Impostazioni** salva sulla SD le preferenze per sfondo dinamico, testi MP3, controllo aggiornamenti e sincronizzazione Connect. Con Avvisi attivo il controllo parte all’avvio online prima del login. Usa Verifica e Installa CIA per gli aggiornamenti firmati.
 - **Demo locale** apre i brani sintetizzati. Premi SELECT per tornare alla vista Spotify.
 
 ## Testi sincronizzati
@@ -100,7 +110,7 @@ Apri Spotify su un telefono, computer o altro dispositivo compatibile. Avvia un 
 | SELECT | Apri il menu delle azioni |
 | START | Esci mantenendo la sessione |
 
-[Versione 1.2.0 provata su console](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/2d51caf4dee95ba3fd0e3d64dad1d56888b91dc9/install/NewSpotify3DS.cia) · [Test automatici](https://github.com/F4uno00/NewSpotify3DS/actions/runs/49371304476)
+[Versione 1.3.0 provata su console](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/74f470f250fce2506ef95adbe27f064f0c6b19a7/install/NewSpotify3DS.cia) · [Test automatici](https://github.com/F4uno00/NewSpotify3DS/actions/runs/49373271759)
 
 ## Installazione con QR e FBI
 
@@ -111,15 +121,15 @@ Bastano la console con FBI e una connessione Internet. Puoi visualizzare questa 
 3. Controlla che il link punti a **raw.githubusercontent.com/F4uno00/NewSpotify3DS/** e conferma con **A**.
 4. Attendi la conferma di FBI e torna al menu HOME.
 
-![Installa NewSpotify3DS 1.3.0 con FBI](docs/FBI.png)
+![Installa NewSpotify3DS 1.4.0 con FBI](docs/FBI.png)
 
-[Scarica direttamente NewSpotify3DS.cia](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/74f470f250fce2506ef95adbe27f064f0c6b19a7/install/NewSpotify3DS.cia)
+[Scarica direttamente NewSpotify3DS.cia](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/1b0a68ad576257e73fd23e53bb724f6b4a321646/install/NewSpotify3DS.cia)
 
 Il QR punta alla versione indicata in fondo alla pagina. Se FBI non riesce a scaricarla via HTTPS, usa la scheda SD oppure il trasferimento locale.
 
 ## Installazione senza QR tramite scheda SD
 
-1. Sul PC scarica [NewSpotify3DS.cia](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/74f470f250fce2506ef95adbe27f064f0c6b19a7/install/NewSpotify3DS.cia).
+1. Sul PC scarica [NewSpotify3DS.cia](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/1b0a68ad576257e73fd23e53bb724f6b4a321646/install/NewSpotify3DS.cia).
 2. Spegni la console, inserisci la SD o microSD nel PC e copia il file in **/cias/**. Crea la cartella se manca.
 3. Espelli la scheda, reinseriscila nella console e accendila.
 4. Apri **FBI → SD → cias → NewSpotify3DS.cia → Install CIA** e conferma con **A**.
@@ -131,10 +141,10 @@ Su un PC Windows con Python 3 scarica [NewSpotify3DS-FBI.zip](install/NewSpotify
 
 ## Prova tramite Homebrew Launcher
 
-Se appare ErrDisp, copia [NewSpotify3DS.3dsx](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/74f470f250fce2506ef95adbe27f064f0c6b19a7/install/NewSpotify3DS.3dsx) nella cartella /3ds/ della SD e avvialo da Homebrew Launcher. Verifica se appare il login o la libreria con sessione valida.
+Se appare ErrDisp, copia [NewSpotify3DS.3dsx](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/1b0a68ad576257e73fd23e53bb724f6b4a321646/install/NewSpotify3DS.3dsx) nella cartella /3ds/ della SD e avvialo da Homebrew Launcher. Verifica se appare il login o la libreria con sessione valida.
 
 ## Versione inclusa
 
-Entrambi i download contengono il CIA della [build 49371304470](https://github.com/F4uno00/NewSpotify3DS/actions/runs/49371304470). Per usare una build successiva, scarica l’artefatto da Actions ed estrai il nuovo CIA nella cartella di Installa.cmd al posto del precedente.
+Entrambi i download contengono il CIA della [build 49373271796](https://github.com/F4uno00/NewSpotify3DS/actions/runs/49373271796). Per usare una build successiva, scarica l’artefatto da Actions ed estrai il nuovo CIA nella cartella di Installa.cmd al posto del precedente.
 
-SHA-256 del CIA incluso: `cd6a3572fa8034f60f86868bf7041b2a5f96f0b5bb13ef4a4197cdc7c5ebf377`.
+SHA-256 del CIA incluso: `77120ece4b5da034f9e75c99bc23970f77e85f440d4c5a1c2e5455de13097441`.
