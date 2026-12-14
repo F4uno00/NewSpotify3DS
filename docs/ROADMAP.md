@@ -1,10 +1,10 @@
-# NewSpotify3DS
+# NewSpotify3DS 0.5.0
 
-## 0.3.0 Alpha
-- Home, due playlist locali, recenti, ricerca, preferiti su SD e salto nel brano.
-- Anteprima di tre nomi di playlist Spotify via programma PC e rete locale.
-- Test PC con risposte simulate. Prova con account e console ancora necessaria.
+Il backend in pair richiede Node 20 o superiore, dipendenze installate con npm ci e una directory di stato privata. Per le verifiche con risposte simulate esegui node test.mjs e node test-v3.mjs dalla cartella pair. Il workflow Player regression checks verifica anche i comandi del lettore con una simulazione dei tasti.
 
-## Da sviluppare
-- Navigazione dei brani delle playlist, ricerca online e controlli remoti su un dispositivo Spotify attivo.
-- Nessun flusso audio Spotify viene riprodotto dal CIA.
+Da verificare su hardware reale con un account autorizzato
+
+- Primo accesso, riavvio e disconnessione.
+- Compatibilità dei tasti ZL/ZR sui modelli New e comandi touch sugli altri modelli.
+- Prestazioni di caricamento delle immagini e controlli Connect su dispositivo attivo.
+- Possibili miglioramenti di testo Unicode, cache temporanea e aggiornamento della riproduzione.
