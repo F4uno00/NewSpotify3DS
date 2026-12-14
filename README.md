@@ -1,10 +1,10 @@
 # NewSpotify3DS
 
-**0.7.0 Alpha** per Nintendo 3DS e 2DS. App indipendente per controllare Spotify Connect e ascoltare i propri MP3 dalla scheda SD. La musica Spotify esce dal dispositivo scelto. Gli MP3 e la demo vengono riprodotti sulla console.
+**0.8.0 Alpha** per Nintendo 3DS e 2DS. App indipendente per controllare Spotify Connect e ascoltare i propri MP3 dalla scheda SD. La musica Spotify esce dal dispositivo scelto. Gli MP3 e la demo vengono riprodotti sulla console.
 
-## Accesso e aggiornamento dalla 0.6.0
+## Accesso e aggiornamento dalla 0.7.0
 
-1. Installa il CIA con FBI. Verifica Wi-Fi, data e ora. Se compare **Nuovi permessi**, premi **X** per sostituire la vecchia sessione. Spotify chiederà di consentire anche le modifiche alla libreria.
+1. Installa il CIA con FBI. Verifica Wi-Fi, data e ora. Se compare **Nuovi permessi**, premi **X** per sostituire la vecchia sessione. Spotify chiederà di consentire anche le modifiche alle playlist pubbliche e private.
 2. Inquadra il QR sullo schermo superiore con il telefono o apri [Pair](https://srv1397421.hstgr.cloud/pair/). Inserisci il codice entro cinque minuti e autorizza Spotify.
 3. Premi **Y** sulla console entro 90 secondi. L’app verifica la sessione online a ogni avvio, anche prima dell’accesso alla musica locale.
 
@@ -30,12 +30,15 @@ Usa testi che hai diritto di utilizzare in formato LRC UTF-8. Non vengono scaric
 
 ## Home e ricerca
 
+Nella scheda **Cerca** scegli Brani, Artisti, Album o Playlist. Premi Y per cambiare la ricerca. Apri un artista con A per esplorare la discografia, poi scegli un album e un brano. B torna al livello precedente.
+
 Tocca **Recenti**, **Playlist**, **Preferiti** o **Album** sotto la barra principale. Recenti mostra fino a 50 ascolti. Preferiti mostra i brani salvati su Spotify. Seleziona un elemento per vedere la copertina, poi premi A per aprire la raccolta o avviare un singolo brano. Alcuni caratteri non latini ed emoji vengono sostituiti. Il server conserva in RAM fino a 80 copertine ridimensionate per dieci minuti.
 
 ## Spotify Connect
 
 Apri Spotify su un telefono, computer o altro dispositivo compatibile. Avvia un brano, poi apri **Connect → Scegli dispositivo** sulla console. Seleziona la destinazione e premi **A**. I controlli richiedono [Spotify Premium](https://developer.spotify.com/personal/documentation/web-api/reference/start-a-users-playback) e dipendono dai comandi supportati dal dispositivo.
 
+- Tocca il tempo in Connect per ingrandire la copertina. B ripristina la vista normale.
 - Tocca la barra di avanzamento per spostarti nel brano. Il tempo avanza localmente e la schermata Connect richiede lo stato a Spotify ogni 15 secondi quando è aperta e inattiva. Tocca **Aggiorna** per rileggerlo subito.
 - Tocca la barra del volume per impostare il livello sul dispositivo scelto, se disponibile.
 - **Casuale** attiva o disattiva lo shuffle. **Ripeti** alterna disattivato, intera coda e brano singolo.
@@ -55,7 +58,7 @@ Apri Spotify su un telefono, computer o altro dispositivo compatibile. Avvia un 
 | SELECT | Apri il menu delle azioni |
 | START | Esci mantenendo la sessione |
 
-[Versione 0.6.0 provata su console](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/bd83e9cdbf62b1747c4ffc4a506e4f3ccf4fb321/install/NewSpotify3DS.cia) · [Test automatici](https://github.com/F4uno00/NewSpotify3DS/actions/runs/49202042089)
+[Versione 0.7.0 provata su console](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/5712bd35df65a76c660af936ce38a0ae359257dd/install/NewSpotify3DS.cia) · [Test automatici](https://github.com/F4uno00/NewSpotify3DS/actions/runs/49354710230)
 
 ## Installazione con QR e FBI
 
@@ -68,13 +71,13 @@ Bastano la console con FBI e una connessione Internet. Puoi visualizzare questa 
 
 ![Installa NewSpotify3DS alpha con FBI](docs/FBI.png)
 
-[Scarica direttamente NewSpotify3DS.cia](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/5712bd35df65a76c660af936ce38a0ae359257dd/install/NewSpotify3DS.cia)
+[Scarica direttamente NewSpotify3DS.cia](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/c4a0880553fe25f39ebd2fdb8d0add89029aa476/install/NewSpotify3DS.cia)
 
 Il QR punta alla versione alpha indicata in fondo alla pagina. Se FBI non riesce a scaricarla via HTTPS, usa la scheda SD oppure il trasferimento locale.
 
 ## Installazione senza QR tramite scheda SD
 
-1. Sul PC scarica [NewSpotify3DS.cia](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/5712bd35df65a76c660af936ce38a0ae359257dd/install/NewSpotify3DS.cia).
+1. Sul PC scarica [NewSpotify3DS.cia](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/c4a0880553fe25f39ebd2fdb8d0add89029aa476/install/NewSpotify3DS.cia).
 2. Spegni la console, inserisci la SD o microSD nel PC e copia il file in **/cias/**. Crea la cartella se manca.
 3. Espelli la scheda, reinseriscila nella console e accendila.
 4. Apri **FBI → SD → cias → NewSpotify3DS.cia → Install CIA** e conferma con **A**.
@@ -86,10 +89,10 @@ Su un PC Windows con Python 3 scarica [NewSpotify3DS-FBI.zip](install/NewSpotify
 
 ## Prova tramite Homebrew Launcher
 
-Se appare ErrDisp, copia [NewSpotify3DS.3dsx](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/5712bd35df65a76c660af936ce38a0ae359257dd/install/NewSpotify3DS.3dsx) nella cartella /3ds/ della SD e avvialo da Homebrew Launcher. Verifica se appare il login o la libreria con sessione valida.
+Se appare ErrDisp, copia [NewSpotify3DS.3dsx](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/c4a0880553fe25f39ebd2fdb8d0add89029aa476/install/NewSpotify3DS.3dsx) nella cartella /3ds/ della SD e avvialo da Homebrew Launcher. Verifica se appare il login o la libreria con sessione valida.
 
 ## Versione inclusa
 
-Entrambi i download contengono il CIA della [build 49202042122](https://github.com/F4uno00/NewSpotify3DS/actions/runs/49202042122). Per usare una build successiva, scarica l’artefatto da Actions ed estrai il nuovo CIA nella cartella di Installa.cmd al posto del precedente.
+Entrambi i download contengono il CIA della [build 49354710272](https://github.com/F4uno00/NewSpotify3DS/actions/runs/49354710272). Per usare una build successiva, scarica l’artefatto da Actions ed estrai il nuovo CIA nella cartella di Installa.cmd al posto del precedente.
 
-SHA-256 del CIA incluso: `622e0c6b855fd063faf2bf1e9b5f33a449d15c785f4f0287eb1c0f59cdfc2099`.
+SHA-256 del CIA incluso: `25f1ec322fa9de8f1107fa149f9ec5704d0c13d72446b9908df8b13de79cbbdb`.
