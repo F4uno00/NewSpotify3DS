@@ -6,7 +6,7 @@
 int main(void) {
     gfxInitDefault();
     consoleInit(GFX_TOP, NULL);
-    printf("NewSpotify3DS 0.1.1 Alpha\n\nA: Audio test\nSTART: Exit\n");
+    printf("NewSpotify3DS 0.1.2 Alpha\n\nA: Audio test\nSTART: Exit\n");
     Result rc = -1;
     bool attempted = false;
     s16 *pcm = NULL;
