@@ -19,7 +19,7 @@ with open('packaging/screens.rgb','wb') as f:
  for i in range(3):
   im=Image.new('RGB',(400,240),bg);d=ImageDraw.Draw(im)
   for j,h in enumerate([4,8,6,3]):d.rounded_rectangle((18+j*4,20-h,20+j*4,20+h),1,green)
-  text(41,20,'NewSpotify 3DS',15);text(382,20,'DEMO   /   0.2.1',11,gray,anchor='rm')
+  text(41,20,'NewSpotify 3DS',15);text(382,20,'DEMO   /   0.2.2',11,gray,anchor='rm')
   cover(18,47,146,i)
   text(183,67,'SINTESI LOCALE',11,green);text(182,98,songs[i],30);text(183,125,['Ambient','Synth pop','Elettronica'][i],16,gray,False)
   text(183,174,'0'+str(i+1)+'   /   03',13)
@@ -39,3 +39,17 @@ with open('packaging/screens.rgb','wb') as f:
   d.ellipse((134,165,186,217),green)
   text(160,229,'L / R   Cambia brano      A   Play / Pausa',12,gray,anchor='mm')
   save()
+
+ # Final 400x240 frame follows the three top/bottom pairs.
+ im=Image.new('RGB',(1600,960),'black')
+ d=ImageDraw.Draw(im)
+ d.ellipse((576,256,1023,703),fill='#1ed760')
+ for x0,y0,x1,y1,cx,cy,r in [(123,159,288,174,211,133,11),(133,196,275,210,207,174,9),(142,231,263,244,207,214,7)]:
+  for t in np.linspace(0,1,240):
+   x=596+(1-t)**2*x0+2*t*(1-t)*cx+t*t*x1
+   y=280+(1-t)**2*y0+2*t*(1-t)*cy+t*t*y1
+   x,y=800+1.63*(x-800),480+1.63*(y-480)
+   d.ellipse((x-r*1.48,y-r*1.48,x+r*1.48,y+r*1.48),'black')
+ im=im.resize((400,240),Image.Resampling.LANCZOS)
+ im.save('docs/Avvio.png')
+ save()

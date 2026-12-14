@@ -82,6 +82,21 @@ static void draw(void){
 }
 int main(void){
  gfxInitDefault();
+ // The CIA boot logo is handled by HOME. This screen runs inside the app.
+ for(int i=0;i<90;i++){
+  if(!aptMainLoop()){gfxExit();return 0;}
+  hidScanInput();
+  u32 keys=hidKeysDown();
+  if(keys&KEY_START){gfxExit();return 0;}
+  if(keys&(KEY_A|KEY_TOUCH))break;
+  if(i<2){
+   memcpy(gfxGetFramebuffer(GFX_TOP,GFX_LEFT,NULL,NULL),screens+3*720*720,400*720);
+   memset(gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,NULL,NULL),0,320*720);
+   gfxFlushBuffers();
+   gfxSwapBuffers();
+  }
+  gspWaitForVBlank();
+ }
  unsigned frame=0;
  while(aptMainLoop()){
   hidScanInput();
@@ -101,7 +116,7 @@ int main(void){
   }
   if(R_FAILED(error)){
    consoleInit(GFX_TOP,NULL);
-   printf("NewSpotify3DS 0.2.1\nAudio DSP non disponibile: %08lX\nSTART: esci\n",(unsigned long)error);
+   printf("NewSpotify3DS 0.2.2\nAudio DSP non disponibile: %08lX\nSTART: esci\n",(unsigned long)error);
    while(aptMainLoop()){hidScanInput();if(hidKeysDown()&KEY_START)break;gspWaitForVBlank();}
    break;
   }
