@@ -95,7 +95,8 @@ int main(void){
   hidScanInput();
   u32 k=hidKeysDown();
   if(k&KEY_START)break;
-  if(k&KEY_A)toggle();
+  if(cloudInput(k)){}
+  else if(k&KEY_A)toggle();
   else if(k&(KEY_L|KEY_LEFT|KEY_UP))selectSong(song-1);
   else if(k&(KEY_R|KEY_RIGHT|KEY_DOWN))selectSong(song+1);
   else if(k&KEY_TOUCH)touch();
@@ -105,7 +106,7 @@ int main(void){
 
   if(R_FAILED(error)){
    consoleInit(GFX_TOP,NULL);
-   printf("NewSpotify3DS 0.4.0\nAudio DSP non disponibile: %08lX\nSTART: esci\n",(unsigned long)error);
+   printf("NewSpotify3DS 0.4.1\nAudio DSP non disponibile: %08lX\nSTART: esci\n",(unsigned long)error);
    while(aptMainLoop()){hidScanInput();if(hidKeysDown()&KEY_START)break;gspWaitForVBlank();}
    break;
   }

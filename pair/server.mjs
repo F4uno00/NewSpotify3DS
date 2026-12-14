@@ -26,7 +26,7 @@ export function server(client=configured,request=fetch){
   const u=new URL(req.url,base), path=u.pathname, post=req.method==='POST';
   const client_id=client(),ready=/^[A-Za-z0-9]{32}$/.test(client_id);
   if(!post&&path==='/pair/')return reply(200,page('Collega il tuo 3DS',ready?
-   '<p>Inserisci il codice della scheda Wi-Fi della tua console. Autorizza solo un dispositivo che hai davanti.</p><form action="/pair/login" method="post"><input aria-label="Codice della console" name="pin" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" required placeholder="00000000" autocomplete="off"><button>Continua con Spotify</button></form><small>Progetto indipendente. Il 3DS riceve solo i nomi delle prime tre playlist. Nessuna password viene richiesta qui.</small>':
+   '<p>Inserisci il codice della scheda Wi-Fi della tua console. Autorizza solo un dispositivo che hai davanti.</p><form action="/pair/login" method="post"><input aria-label="Codice della console" name="pin" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" required placeholder="00000000" autocomplete="off"><button>Continua con Spotify</button></form><small>Progetto indipendente. Il 3DS riceve i nomi delle prime tre playlist e fino a 20 titoli e artisti per ciascuna. Nessuna password viene richiesta qui.</small>':
    '<p>Configurazione Spotify in attesa del Client ID. Riprova dopo l’attivazione sul server.</p>'));
   let body='';
   if(post)for await(const chunk of req){body+=chunk;if(body.length>256)return reply(413,'limit')}
@@ -35,7 +35,7 @@ export function server(client=configured,request=fetch){
    if(sessions.size>=500)return reply(429,'busy');
    let pin;do{pin=String(randomInt(10000000,100000000))}while(sessions.has(pin));
    const key=random();
-   sessions.set(pin,{key,until:now+300000});
+   sessions.set(pin,{key,details:body==='v=2',until:now+300000});
    return reply(200,pin+':'+key);
   }
   if(post&&path==='/pair/check'){
@@ -73,8 +73,26 @@ export function server(client=configured,request=fetch){
     if(!access_token)throw Error();
     const r=await request('https://api.spotify.com/v1/me/playlists?limit=3',{headers:{Authorization:'Bearer '+access_token},redirect:'error',signal:AbortSignal.timeout(10000)});
     if(!r.ok||Date.now()>=s.until)throw Error();
-    const names=(await r.json()).items.filter(Boolean).slice(0,3).map(p=>p.name.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^ -~]/g,'?').slice(0,31)||'Playlist');
-    s.result='OK\n'+(names.join('\n')||'Nessuna playlist');
+    const lists=(await r.json()).items.filter(Boolean).slice(0,3);
+    const clean=(text,max)=>String(text||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^ -~]/g,' ').replace(/ +/g,' ').trim().slice(0,max);
+    const names=lists.map((p,i)=>clean(p.name,31)||'Playlist '+(i+1));
+    if(!s.details)s.result='OK\n'+(names.join('\n')||'Nessuna playlist');
+    else{
+     const groups=await Promise.all(lists.map(async(p,i)=>{
+      const header='P'+names[i];
+      try{
+       if(!/^[a-zA-Z0-9]{22}$/.test(p.id))throw Error();
+       const tracks=await request('https://api.spotify.com/v1/playlists/'+p.id+'/items?limit=20',{
+        headers:{Authorization:'Bearer '+access_token},redirect:'error',signal:AbortSignal.timeout(6000)});
+       if(!tracks.ok)throw Error();
+       const rows=(await tracks.json()).items.slice(0,20).map(x=>x?.item??x?.track).filter(Boolean)
+        .map(t=>'T'+(clean(t.name,40)||'Senza titolo')+'\t'+clean(t.artists?.[0]?.name||t.show?.name,30));
+       return [header,...rows].join('\n');
+      }catch{return header+'\nE'}
+     }));
+     if(Date.now()>=s.until)throw Error();
+     s.result='V2\n'+groups.join('\n');
+    }
     s.until=Date.now()+90000;
     return reply(200,page('Accesso riuscito','<p>Premi Y sul 3DS entro 90 secondi per ricevere le playlist. Puoi chiudere questa pagina.</p>'));
    }catch{

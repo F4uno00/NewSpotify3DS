@@ -2,7 +2,7 @@
 #include "pair_assets.h"
 #define TRUST "sdmc:/3ds/NewSpotify3DS/isrg.pem"
 #define BASE "https://srv1397421.hstgr.cloud/pair/"
-static char ticket[53],statusLine[48],cloud[3][32],reply[256];
+static char ticket[53],statusLine[48],reply[5120];
 static size_t received;
 static size_t collect(char *s,size_t size,size_t count,void *user){
  size_t len=size*count;
@@ -28,7 +28,7 @@ static long postPair(bool check){
   CURL *c=curl_easy_init();
   if(c){
    curl_easy_setopt(c,CURLOPT_URL,check?BASE "check":BASE "start");
-   curl_easy_setopt(c,CURLOPT_POSTFIELDS,check?ticket:"");
+   curl_easy_setopt(c,CURLOPT_POSTFIELDS,check?ticket:"v=2");
    curl_easy_setopt(c,CURLOPT_CAINFO,TRUST);
    curl_easy_setopt(c,CURLOPT_SSL_VERIFYPEER,1L);
    curl_easy_setopt(c,CURLOPT_SSL_VERIFYHOST,2L);
@@ -47,7 +47,7 @@ static long postPair(bool check){
 }
 static void disconnectPair(void){memset(ticket,0,sizeof ticket);}
 static void startPair(void){
- disconnectPair();memset(cloud,0,sizeof cloud);
+ disconnectPair();
  long code=postPair(false);
  if(code==200&&received==52&&reply[8]==':'&&strspn(reply,"0123456789")==8){
   memcpy(ticket,reply,53);
@@ -62,10 +62,11 @@ static void checkPair(void){
  if(code==202){snprintf(statusLine,sizeof statusLine,"In attesa / codice %.8s",ticket);return;}
  if(!code||code==429)return;
  disconnectPair();
- if(code!=200||strncmp(reply,"OK\n",3)){strcpy(statusLine,"Riprova toccando Wi-Fi");return;}
- char *s=strtok(reply+3,"\n");
- for(int i=0;i<3&&s;i++,s=strtok(NULL,"\n"))snprintf(cloud[i],32,"%.31s",s);
- strcpy(statusLine,"Spotify / le tue playlist");
+ if(code!=200||strncmp(reply,"V2\n",3)){strcpy(statusLine,"Riprova toccando Wi-Fi");return;}
+ importLists(reply+3);
+ tab=0;
+ if(playing)toggle();
+ strcpy(statusLine,"Playlist ricevute");
  memset(reply,0,sizeof reply);
 }
 static void showPair(u8 *t){

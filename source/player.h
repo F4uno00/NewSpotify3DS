@@ -72,20 +72,27 @@ static void listRows(void){
 static void search(void){
  static SwkbdState kb;
  swkbdInit(&kb,SWKBD_TYPE_NORMAL,2,31);
- swkbdSetHintText(&kb,"Titolo o genere locale");
+ swkbdSetHintText(&kb,"Titolo o genere");
  swkbdSetValidation(&kb,SWKBD_ANYTHING,0,0);
  char result[32]={0};
  if(swkbdInputText(&kb,result,sizeof result)==SWKBD_BUTTON_CONFIRM)
   snprintf(query,sizeof query,"%s",result);
 }
+#include "library.h"
 #include "pair.h"
 static void navigate(int page){
  if(tab==3)disconnectPair();
  tab=page;
+ opened=-1;pageNo=chosen=0;
+ if(synced&&page!=3){
+  online=true;
+  if(playing)toggle();
+ }
  if(tab==1)search();
  if(tab==3)startPair();
 }
 
+#include "cloud_ui.h"
 static int position(void){return loaded?(offset+ndspChnGetSamplePos(0))%COUNT:0;}
 static void seekTo(int x){
  if(!loaded)return;
@@ -113,6 +120,7 @@ static void draw(void){
   label(b,16+i*80,6,tabs[i],i==tab?GREEN:GRAY,0,80*i+80);
   if(tab==i)rect(b,12+i*80,26,52,2,GREEN);
  }
+ if(online&&tab!=3){drawCloud(t,b);gfxFlushBuffers();gfxSwapBuffers();return;}
  if(tab==0){
   const char *groups[]={"Tutti","Recenti","Relax","Energia"};
   for(int i=0;i<4;i++){
@@ -123,7 +131,7 @@ static void draw(void){
  listRows();
  if(tab==3){
   if(ticket[0])showPair(t);
-  for(int i=0;i<3;i++)label(b,14,68+i*32,*cloud[0]?cloud[i]:(const char*[]){"1   Scansiona il QR sul telefono","2   Digita il codice e autorizza","3   Premi Y per ricevere le playlist"}[i],WHITE,0,308);
+  for(int i=0;i<3;i++)label(b,14,68+i*32,(const char*[]){"1   Scansiona il QR sul telefono","2   Digita il codice e autorizza","3   Premi Y per ricevere le playlist"}[i],WHITE,0,308);
  }else if(!nr)label(b,16,96,tab==1?"Nessun brano trovato":tab==2?"Tocca + per salvare un brano":"Riproduci un brano per iniziare",GRAY,0,308);
  for(int i=0;i<nr;i++){
   int j=rows[i],y=62+i*34;

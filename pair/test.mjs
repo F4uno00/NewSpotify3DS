@@ -9,7 +9,8 @@ const app=server(()=>id,async(url,o)=>{
   return Response.json({access_token:'mock'});
  }
  assert.equal(o.headers.Authorization,'Bearer mock');
- return Response.json({items:[{name:'Città'},{name:'Mix'}]});
+ if(url.includes('/items?'))return Response.json({items:[{item:{name:'Caffè',artists:[{name:'Band'}]}},null,{track:{name:'Track'}}]});
+ return Response.json({items:[{name:'Città',id:'a'.repeat(22)},{name:'Mix'}]});
 });
 app.listen(0,'127.0.0.1');
 await once(app,'listening');
@@ -18,7 +19,8 @@ try{
  const post=(path,body='')=>fetch(base+path,{method:'POST',body,redirect:'manual',headers:{Origin:'https://srv1397421.hstgr.cloud'}});
  assert.equal((await post('start')).status,503);
  id='a'.repeat(32);
- const ticket=await(await post('start')).text();
+ for(const version of ['', 'v=2']){
+ const ticket=await(await post('start',version)).text();
  assert.equal(ticket.length,52);
  assert.equal((await post('check',ticket)).status,202);
  assert.equal((await post('check',ticket+'x')).status,410);
@@ -37,7 +39,8 @@ try{
  assert.equal((await fetch(callback)).status,400);
  assert.equal((await fetch(callback,{headers})).status,200);
  assert.equal((await fetch(callback,{headers})).status,400);
- assert.equal(await(await post('check',ticket)).text(),'OK\nCitta\nMix');
+ assert.equal(await(await post('check',ticket)).text(),version?'V2\nPCitta\nTCaffe\tBand\nTTrack\t\nPMix\nE':'OK\nCitta\nMix');
  assert.equal((await post('check',ticket)).status,410);
+ }
  console.log('PKCE, state, cookie, session and replay checks OK');
 }finally{app.close()}
