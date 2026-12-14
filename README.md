@@ -2,6 +2,21 @@
 
 **1.7.0** per Nintendo 3DS e 2DS. App indipendente per controllare Spotify Connect e ascoltare i propri MP3 dalla scheda SD. La musica Spotify esce dal dispositivo scelto. Gli MP3 e la demo vengono riprodotti sulla console.
 
+## Beta 1.7.1 · Audio Premium sul 3DS
+
+Prova sperimentale di un singolo brano, con un lettore web Spotify isolato su Hostinger. Il PC può rimanere spento. Serve una connessione Wi-Fi continua. Il server ha superato la prova audio sintetica e il caricamento del Web Playback SDK. La riproduzione Premium sulla console è ancora da confermare.
+
+![QR FBI beta 1.7.1](docs/FBI-beta.png)
+
+1. In FBI apri **Remote Install → Scan QR Code**, oppure copia il [CIA beta](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/f28011eba73857e7d50057da233ffdab78ef6c1a/install/beta/NewSpotify3DS.cia) sulla SD e installalo con FBI. Il CIA sostituisce la versione installata. In alternativa prova il [3DSX](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/f28011eba73857e7d50057da233ffdab78ef6c1a/install/beta/NewSpotify3DS.3dsx) da Homebrew Launcher.
+2. Se hai già effettuato il login nella 1.7.0, apri **Profilo → Disconnetti** e rifai il pairing. La beta chiede anche i permessi streaming ed email per il Web Playback SDK.
+3. In **Per te** o **Cerca**, evidenzia un brano, tieni premuto **X** e premi **A**. Attendi il caricamento. **B** interrompe la prova. A da solo continua a usare Connect.
+4. Il flusso stereo passa dal browser sul VPS alla console via HTTPS, senza salvataggio dei brani sulla SD. Una sessione alla volta, massimo 20 minuti. Il test può interrompere la riproduzione Spotify su un altro dispositivo.
+
+Se appare 428 rifai il login. Con 424 il lettore web non è pronto, con 403 Spotify ha negato la riproduzione e con 429 il servizio è occupato o ha raggiunto il limite. Per tornare alla [1.7.0 stabile](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/0d2f0bfe4e4f275097c8e8112c9a270aa538e96d/install/NewSpotify3DS.cia) usa il CIA stabile. L’aggiornamento automatico rimane sulla 1.7.0.
+
+[Build beta](https://github.com/F4uno00/NewSpotify3DS/actions/runs/49388994168) · [Test](https://github.com/F4uno00/NewSpotify3DS/actions/runs/49388994179)
+
 ## Come aggiornare dalla 1.6.0 alla 1.7.0
 
 Nel CIA apri **SELECT → Impostazioni → Versione → Verifica → Installa CIA**. Controlla che appaia **1.7.0** e conferma con **A**. Lascia la console alimentata, attendi la chiusura dell’app e riaprila da HOME. Una sessione 1.6.0 valida viene riutilizzata. Se l’installazione fallisce, usa il [QR FBI](#installazione-con-qr-e-fbi) o copia il CIA sulla SD.
