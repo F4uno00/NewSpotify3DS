@@ -1,11 +1,10 @@
 # NewSpotify3DS
-## 0.1.0 Alpha
-Native homebrew audio diagnostic. A plays a generated 440 Hz tone; START exits.
-The initial build is 3DSX for Homebrew Launcher, not CIA.
-## Next
-- Validate build and physical audio output.
-- Add graphical interface and supported OAuth PKCE flow.
-- Add supported Spotify metadata and remote playback controls.
-- Investigate authorized on-device playback options. Spotify Web API does not provide full audio streams. No direct streaming is implemented.
-- Package CIA after validating the prototype.
-Never commit account tokens or client secrets.
+
+## 0.3.0 Alpha
+- Home, due playlist locali, recenti, ricerca, preferiti su SD e salto nel brano.
+- Anteprima di tre nomi di playlist Spotify via programma PC e rete locale.
+- Test PC con risposte simulate. Prova con account e console ancora necessaria.
+
+## Da sviluppare
+- Navigazione dei brani delle playlist, ricerca online e controlli remoti su un dispositivo Spotify attivo.
+- Nessun flusso audio Spotify viene riprodotto dal CIA.
