@@ -29,7 +29,7 @@ export function server(client=configured,request=fetch,dir='/var/lib/newspotify3
   const u=new URL(req.url,base), path=u.pathname, post=req.method==='POST';
   const client_id=client(),ready=/^[A-Za-z0-9]{32}$/.test(client_id);
   if(!post&&path==='/pair/')return reply(200,page('Collega il tuo 3DS',ready?
-   '<p>Inserisci il codice della scheda Wi-Fi della tua console. Autorizza solo un dispositivo che hai davanti.</p><form action="/pair/login" method="post"><input aria-label="Codice della console" name="pin" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" required placeholder="00000000" autocomplete="off"><button>Continua con Spotify</button></form><small>Progetto indipendente. La 0.5.0 accede al profilo, alle playlist e ai controlli Spotify Connect. I token restano cifrati sul server fino alla disconnessione o alla scadenza. La chiave sulla SD permette di usare la sessione. Associa solo la tua console. Nessuna password viene richiesta qui.</small>':
+   '<p>Inserisci il codice mostrato dalla tua console. Autorizza solo un dispositivo che hai davanti.</p><form action="/pair/login" method="post"><input aria-label="Codice della console" name="pin" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" required placeholder="00000000" autocomplete="off"><button>Continua con Spotify</button></form><small>Progetto indipendente. La 0.6.0 legge profilo, ascolti recenti, libreria e playlist e controlla Spotify Connect. I token restano cifrati sul server fino alla disconnessione o alla scadenza. La chiave sulla SD permette di usare la sessione. Associa solo la tua console. Nessuna password viene richiesta qui.</small>':
    '<p>Configurazione Spotify in attesa del Client ID. Riprova dopo l’attivazione sul server.</p>'));
   let body='';
   if(post)for await(const chunk of req){body+=chunk;if(body.length>256)return reply(413,'limit')}
@@ -41,7 +41,7 @@ export function server(client=configured,request=fetch,dir='/var/lib/newspotify3
    if(sessions.size>=500)return reply(429,'busy');
    let pin;do{pin=String(randomInt(10000000,100000000))}while(sessions.has(pin));
    const key=random();
-   sessions.set(pin,{key,full:body==='v=3',details:body==='v=2',until:now+300000});
+   sessions.set(pin,{key,modern:body==='v=4',full:body==='v=3'||body==='v=4',details:body==='v=2',until:now+300000});
    return reply(200,pin+':'+key);
   }
   if(post&&path==='/pair/check'){
@@ -59,7 +59,7 @@ export function server(client=configured,request=fetch,dir='/var/lib/newspotify3
    if(!s)return reply(400,page('Codice errato o scaduto','<p>Apri di nuovo Wi-Fi sulla console e riprova con un codice nuovo.</p>'));
    const cookie=random();
    Object.assign(s,{cookie:hash(cookie),state:random(),verifier:random()});
-   const params=new URLSearchParams({response_type:'code',client_id,redirect_uri,scope:s.full?'playlist-read-private playlist-read-collaborative user-read-private user-read-playback-state user-modify-playback-state':'playlist-read-private',state:s.state,code_challenge:hash(s.verifier),code_challenge_method:'S256'});
+   const params=new URLSearchParams({response_type:'code',client_id,redirect_uri,scope:s.full?'playlist-read-private playlist-read-collaborative user-read-private user-read-playback-state user-modify-playback-state'+(s.modern?' user-library-read user-read-recently-played':''):'playlist-read-private',state:s.state,code_challenge:hash(s.verifier),code_challenge_method:'S256'});
    res.setHeader('Set-Cookie','__Secure-ns3='+cookie+'; Path=/pair/; Max-Age=300; HttpOnly; Secure; SameSite=Lax');
    res.setHeader('Location','https://accounts.spotify.com/authorize?'+params);
    return reply(303,'');
@@ -78,7 +78,7 @@ export function server(client=configured,request=fetch,dir='/var/lib/newspotify3
     const grant=await token.json();
     if(s.full){
      if(Date.now()>=s.until)throw Error();
-     s.result='V3:'+lib.issue(grant);
+     s.result='V3:'+lib.issue(grant,s.modern);
      s.until=Date.now()+90000;
      return reply(200,page('Console collegata','<p>Premi Y sul 3DS entro 90 secondi. Poi puoi chiudere questa pagina.</p>'));
     }

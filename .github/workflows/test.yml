@@ -20,3 +20,4 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           node test.mjs
           node test-v3.mjs
+          node test-v4.mjs

@@ -98,7 +98,7 @@ int main(void){
   u32 k=hidKeysDown();
   if(k&KEY_START)break;
   if(!demo){
-   if(k)onlineInput(k);
+   if(k)onlineInput(k);else autoSync();
    if(!demo){if(k||frame++%15==0)onlineDraw();gspWaitForVBlank();continue;}
    k=0;
   }
@@ -116,7 +116,7 @@ int main(void){
   if(!demo){onlineDraw();continue;}
   if(R_FAILED(error)){
    consoleInit(GFX_TOP,NULL);
-   printf("NewSpotify3DS 0.5.0\nAudio DSP non disponibile: %08lX\nSTART: esci\n",(unsigned long)error);
+   printf("NewSpotify3DS 0.6.0\nAudio DSP non disponibile: %08lX\nSTART: esci\n",(unsigned long)error);
    while(aptMainLoop()){hidScanInput();if(hidKeysDown()&KEY_START)break;gspWaitForVBlank();}
    break;
   }

@@ -8,6 +8,8 @@ typedef struct {int px,py;} touchPosition;
 typedef int SwkbdState;
 enum {KEY_L=1,KEY_R=2,KEY_ZL=4,KEY_ZR=8,KEY_X=16,KEY_Y=32,KEY_A=64,KEY_B=128,KEY_SELECT=256,KEY_TOUCH=512,KEY_UP=1024,KEY_DOWN=2048,KEY_LEFT=4096,KEY_RIGHT=8192};
 enum {GRAY,WHITE,GREEN,INK,GFX_TOP,GFX_BOTTOM,GFX_LEFT,SWKBD_TYPE_NORMAL,SWKBD_BUTTON_CONFIRM};
+static unsigned long long tick;
+#define osGetTime() tick
 #define BASE ""
 #define gfxFlushBuffers()
 #define gfxSwapBuffers()
@@ -39,6 +41,12 @@ static long postPair(const char *url,const char *body){
  memset(reply,0,sizeof reply);
  memcpy(reply,"S5\3\1",4);
  received=4+3*sizeof(Card);
+ if(!strcmp(last,"player")){
+  u32 ms=2000,total=60000;
+  memcpy(reply+received,&ms,4);memcpy(reply+received+4,&total,4);
+  reply[received+8]=1;reply[received+9]=45;
+  received+=12;
+ }
  return 200;
 }
 int main(void){
@@ -49,15 +57,21 @@ int main(void){
  assert(loadView(HOME,0)&&unlocked);
  onlineDraw();
  onlineInput(KEY_R);assert(view==FIND&&calls==1);
- onlineInput(KEY_R);assert(view==NOW&&!strcmp(last,"now"));
+ onlineInput(KEY_R);assert(view==NOW&&!strcmp(last,"player"));
+ onlineDraw();assert(progress()==2000&&volume==45);
+ tick=5000;assert(progress()==7000);
+ tick=16000;autoSync();assert(progress()==2000);
  onlineInput(KEY_R);assert(view==PROFILE&&!strcmp(last,"me"));
  onlineDraw();
- onlineInput(KEY_R);assert(view==HOME&&!strcmp(last,"home"));
+ onlineInput(KEY_R);assert(view==HOME&&!strcmp(last,"recent"));
  onlineInput(KEY_L);assert(view==PROFILE&&!strcmp(last,"me"));
  onlineInput(KEY_R);onlineInput(KEY_RIGHT);assert(offsetPage==3);
  onlineInput(KEY_LEFT);assert(offsetPage==0);
  onlineInput(KEY_ZL);assert(!strcmp(last,"previous"));
  onlineInput(KEY_ZR);assert(!strcmp(last,"next"));
+ for(int i=0;i<4;i++){assert(loadView(shelves[i],0));onlineDraw();}
+ assert(loadView(DEVICES,0));onlineDraw();assert(activeTab()==NOW);
+ assert(loadView(HOME,0));
  onlineInput(KEY_L);onlineInput(KEY_A);assert(confirmLogout&&unlocked);
  onlineInput(KEY_A);assert(!unlocked&&!demo&&!strcmp(last,"logout"));
  puts("Login gate, navigation, pages, ZL/ZR and logout OK");

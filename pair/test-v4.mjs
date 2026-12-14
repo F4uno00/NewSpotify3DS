@@ -1,0 +1,46 @@
+import {library} from './library.mjs';
+import assert from 'node:assert/strict';
+import {mkdtempSync,rmdirSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import sharp from 'sharp';
+const dir=mkdtempSync(join(tmpdir(),'ns6-'));
+const image=await sharp({create:{width:24,height:24,channels:3,background:'#167548'}}).png().toBuffer();
+const id='Z'.repeat(22),images=[{url:'https://i.scdn.co/image/test-v4'}];
+const album={id,name:'Album',images},track={type:'track',id,name:'Song',duration_ms:201000,album};
+let reads=0;
+const actions=[];
+const lib=library(dir,async(url,o)=>{
+ if(String(url).includes('i.scdn.co')){reads++;return new Response(image)}
+ const path=String(url).split('/v1/')[1];
+ if(o.method==='PUT'){actions.push([path,o.body]);return new Response(null,{status:204})}
+ if(path==='me/player')return Response.json({item:track,is_playing:true,progress_ms:57000,device:{volume_percent:80},shuffle_state:true,repeat_state:'track'});
+ if(path==='me/player/devices')return Response.json({devices:[{name:'Phone',id:'phone-123',type:'Smartphone'}]});
+ if(path.startsWith('me/albums?'))return Response.json({items:[{album}]});
+ if(path.startsWith('albums/'))return Response.json({items:[track]});
+ if(path.startsWith('me/tracks?'))return Response.json({items:[{track}]});
+ if(path==='me/player/recently-played?limit=50')return Response.json({items:Array(5).fill({track})});
+ throw Error('unexpected path');
+});
+const grant={access_token:'test',refresh_token:'mock',expires_in:3600};
+const legacy=lib.issue(grant);
+await assert.rejects(lib.run(legacy+'\nrecent'),{status:428});
+await lib.run(legacy+'\nlogout');
+const key=lib.issue(grant,true);
+const run=(cmd,arg='',page=0)=>lib.run([key,cmd,arg,page].join('\n'));
+assert.equal((await run('recent'))[3],1);
+assert.equal((await run('recent','',3))[2],2);
+for(const cmd of ['albums','album','liked'])assert.equal((await run(cmd,id))[2],1);
+const now=(await run('player')).subarray(-12);
+assert.equal(now.readUInt32LE(0),57000);
+assert.equal(now.readUInt32LE(4),201000);
+assert.deepEqual([...now.subarray(8)],[1,80,1,2]);
+assert.equal(reads,1);
+assert.equal((await run('devices')).subarray(132+112*112*3,141+112*112*3).toString(),'phone-123');
+for(const [cmd,arg] of [['transfer','phone-123'],['volume','40'],['seek','22000'],['repeat','context'],['shuffle','true']])await run(cmd,arg);
+assert.equal(actions[0][1],JSON.stringify({device_ids:['phone-123']}));
+assert.deepEqual(actions.map(a=>a[0]),['me/player','me/player/volume?volume_percent=40','me/player/seek?position_ms=22000','me/player/repeat?state=context','me/player/shuffle?state=true']);
+await assert.rejects(run('volume','101'),{status:400});
+await assert.rejects(run('repeat','unknown'),{status:400});
+await run('logout');rmdirSync(dir);
+console.log('Recent, saved albums/tracks, cache, timing, seek, devices, repeat, shuffle and volume OK');

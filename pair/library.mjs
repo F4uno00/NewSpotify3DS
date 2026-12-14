@@ -25,10 +25,10 @@ export function library(dir,request){
    return JSON.parse(Buffer.concat([d.update(b.subarray(12,-16)),d.final()]));
   }catch{fail(401)}
  }
- function issue(token){
+ function issue(token,modern=false){
   if(!token.access_token||!token.refresh_token)fail(401);
   const key=randomBytes(32).toString('base64url');
-  save(key,{access:token.access_token,refresh:token.refresh_token,exp:Date.now()+token.expires_in*1000});
+  save(key,{modern,access:token.access_token,refresh:token.refresh_token,exp:Date.now()+token.expires_in*1000});
   return key;
  }
  function expire(){
@@ -44,6 +44,7 @@ export function library(dir,request){
   try{
    if(cmd==='logout'){rmSync(filename(k),{force:true});return 'OK'}
    const session=load(k);
+   if(cmd==='recent'&&!session.modern)fail(428);
    if(Date.now()>session.exp-60000){
     const r=await request('https://accounts.spotify.com/api/token',{method:'POST',redirect:'error',signal:AbortSignal.timeout(6000),
      body:new URLSearchParams({client_id,grant_type:'refresh_token',refresh_token:session.refresh})});
@@ -60,6 +61,23 @@ export function library(dir,request){
     if(!r.ok)fail(r.status);
     return r.status===204||method!=='GET'?null:r.json();
    }
+   if(['volume','shuffle','repeat','seek','transfer'].includes(cmd)){
+    if(cmd==='transfer'){
+     if(!/^[a-zA-Z0-9._:-]{1,96}$/.test(arg))fail(400);
+     await api('me/player','PUT',{device_ids:[arg]});
+    }else{
+     const options={
+      volume:[/^(100|[1-9]?[0-9])$/,'volume_percent'],
+      seek:[/^[0-9]{1,9}$/,'position_ms'],
+      repeat:[/^(track|context|off)$/,'state'],
+      shuffle:[/^(true|false)$/,'state']
+     };
+     const [pattern,key]=options[cmd];
+     if(!pattern.test(arg))fail(400);
+     await api('me/player/'+cmd+'?'+key+'='+arg,'PUT');
+    }
+    return 'OK';
+   }
    if(['pause','play','next','previous'].includes(cmd)){
     if(arg&&(!idOK(arg)||cmd!=='play'))fail(400);
     await api('me/player/'+cmd,['next','previous'].includes(cmd)?'POST':'PUT',arg?{uris:['spotify:track:'+arg]}:undefined);
@@ -67,9 +85,27 @@ export function library(dir,request){
    }
    if(!/^\d{1,7}$/.test(start))fail(400);
    const offset=Number(start),params='limit=3&offset='+offset;
-   let rows=[],more=false;
+   let rows=[],more=false,extra=Buffer.alloc(0);
    const track=t=>({type:'track',id:t?.id,title:t?.name||'Non disponibile',subtitle:t?.artists?.map(a=>a.name).join(', ')||t?.show?.name,images:t?.album?.images||t?.images,play:t?.type==='track'&&t?.is_playable!==false&&!t?.is_local});
-   if(cmd==='home'){
+   if(cmd==='recent'){
+    const p=await api('me/player/recently-played?limit=50');
+    rows=p.items.slice(offset,offset+3).map(x=>track(x.track));
+    more=p.items.length>offset+3;
+   }else if(cmd==='liked'){
+    const p=await api('me/tracks?'+params);
+    rows=p.items.map(x=>track(x.track));more=!!p.next;
+   }else if(cmd==='albums'){
+    const p=await api('me/albums?'+params);
+    rows=p.items.map(({album:a})=>({type:'album',title:a?.name,id:a?.id,subtitle:a?.artists?.map(x=>x.name).join(', '),images:a?.images}));
+    more=!!p.next;
+   }else if(cmd==='album'&&idOK(arg)){
+    const p=await api('albums/'+arg+'/tracks?'+params);
+    rows=p.items.map(track);more=!!p.next;
+   }else if(cmd==='devices'){
+    const p=await api('me/player/devices');
+    rows=p.devices.slice(offset,offset+3).map(d=>({type:'device',title:d.name,subtitle:d.is_restricted?'Limitato':d.is_active?'Attivo':d.type,device:d.is_restricted?'':d.id}));
+    more=p.devices.length>offset+3;
+   }else if(cmd==='home'){
     const p=await api('me/playlists?'+params);
     rows=p.items.map(x=>({type:'playlist',id:x?.id,title:x?.name||'Playlist',subtitle:x?.owner?.display_name,images:x?.images}));
     more=!!p.next;
@@ -82,13 +118,22 @@ export function library(dir,request){
    }else if(cmd==='me'){
     const p=await api('me');
     rows=[{type:'user',id:p.id,title:p.display_name||p.id,subtitle:'Profilo Spotify',images:p.images}];
-   }else if(cmd==='now'){
+   }else if(cmd==='now'||cmd==='player'){
     const p=await api('me/player');
+    if(cmd==='player'){
+     extra=Buffer.alloc(12);
+     extra.writeUInt32LE(Math.max(0,p?.progress_ms||0),0);
+     extra.writeUInt32LE(p?.item?.duration_ms||0,4);
+     extra[8]=p?.is_playing?1:0;
+     extra[9]=p?.device?.supports_volume===false?255:p?.device?.volume_percent??255;
+     extra[10]=p?.shuffle_state?1:0;
+     extra[11]=p?.repeat_state==='track'?2:p?.repeat_state==='context'?1:0;
+    }
     if(p?.item)rows=[{...track(p.item),subtitle:(p.is_playing?'Play':'Pausa')+' / '+(p.device?.name||'Spotify')}];
    }else fail(400);
    const parts=await Promise.all(rows.slice(0,3).map(async r=>{
     const id=idOK(r.id)?r.id:'';
-    const art=await picture(r.images,request);
+    const art=await cachedPicture(r.images,request);
     const qr=Buffer.alloc(41*41);
     if(r.id&&/^[\w.-]{1,48}$/.test(r.id)){
      const q=QRCode.create('https://open.spotify.com/'+r.type+'/'+r.id,{version:6,errorCorrectionLevel:'L'});
@@ -97,12 +142,29 @@ export function library(dir,request){
     const meta=Buffer.alloc(128);
     meta.write(id,0);meta.write(clean(r.title,48)||'Spotify',23);meta.write(clean(r.subtitle,47),72);
     meta[120]=r.play&&id?1:0;meta[121]=art?1:0;meta[122]=qr[0];
+    if(r.type==='device'&&/^[a-zA-Z0-9._:-]{1,96}$/.test(r.device||''))qr.write(r.device,0);
     return Buffer.concat([meta,art||Buffer.alloc(112*112*3),qr]);
    }));
-   return Buffer.concat([Buffer.from([83,53,parts.length,+more]),...parts]);
+   return Buffer.concat([Buffer.from([83,53,parts.length,+more]),...parts,extra]);
   }finally{busy.delete(k)}
  }
  return {issue,expire,run};
+}
+// Bounded RAM-only cache of resized public Spotify CDN images.
+const covers=new Map();
+async function cachedPicture(images,request){
+ if(!images?.length)return;
+ const key=images.map(i=>i.url).join('|');
+ const cached=covers.get(key);
+ if(cached&&cached.until>Date.now())return cached.data;
+ if(covers.size>=80)covers.delete(covers.keys().next().value);
+ const entry={until:Date.now()+600000};
+ entry.data=picture(images,request).then(data=>{
+  if(data?.length===112*112*3)return data;
+  if(covers.get(key)===entry)covers.delete(key);
+ });
+ covers.set(key,entry);
+ return entry.data;
 }
 async function picture(images,request){
  try{
