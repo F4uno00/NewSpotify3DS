@@ -1,0 +1,64 @@
+#include <stdio.h>
+#include <stdbool.h>
+#include <string.h>
+#include <assert.h>
+typedef unsigned char u8;
+typedef unsigned int u32;
+typedef struct {int px,py;} touchPosition;
+typedef int SwkbdState;
+enum {KEY_L=1,KEY_R=2,KEY_ZL=4,KEY_ZR=8,KEY_X=16,KEY_Y=32,KEY_A=64,KEY_B=128,KEY_SELECT=256,KEY_TOUCH=512,KEY_UP=1024,KEY_DOWN=2048,KEY_LEFT=4096,KEY_RIGHT=8192};
+enum {GRAY,WHITE,GREEN,INK,GFX_TOP,GFX_BOTTOM,GFX_LEFT,SWKBD_TYPE_NORMAL,SWKBD_BUTTON_CONFIRM};
+#define BASE ""
+#define gfxFlushBuffers()
+#define gfxSwapBuffers()
+#define gspWaitForVBlank()
+#define swkbdInit(...)
+#define swkbdSetHintText(...)
+#define swkbdInputText(...) 0
+#define hidTouchRead(...)
+#define showPair(...)
+#define disconnectPair()
+#define startPair()
+#define remove(...) 0
+#define label(...)
+static u8 fb[2];
+#define gfxGetFramebuffer(which,...) (fb+(which)-GFX_TOP)
+static void rect(u8 *p,int x,int y,int w,int h,int color){
+ assert(x>=0&&y>=0&&x+w<=(p==fb?400:320)&&y+h<=240);
+}
+static int tab,group,calls;
+static bool demo;
+static size_t received;
+static char reply[122880],ticket[53],statusLine[48],last[32];
+static long postPair(const char *url,const char *body);
+#include "../source/online.h"
+static long postPair(const char *url,const char *body){
+ assert(strcmp(url,"api")==0);
+ calls++;
+ assert(sscanf(body,"%*[^\n]\n%31[a-z]",last)==1);
+ memset(reply,0,sizeof reply);
+ memcpy(reply,"S5\3\1",4);
+ received=4+3*sizeof(Card);
+ return 200;
+}
+int main(void){
+ onlineDraw();
+ for(int k=1;k<=KEY_RIGHT;k*=2)if(k!=KEY_A&&k!=KEY_X&&k!=KEY_Y)onlineInput(k);
+ assert(!calls&&!unlocked&&!demo);
+ strcpy(token,"unit");
+ assert(loadView(HOME,0)&&unlocked);
+ onlineDraw();
+ onlineInput(KEY_R);assert(view==FIND&&calls==1);
+ onlineInput(KEY_R);assert(view==NOW&&!strcmp(last,"now"));
+ onlineInput(KEY_R);assert(view==PROFILE&&!strcmp(last,"me"));
+ onlineDraw();
+ onlineInput(KEY_R);assert(view==HOME&&!strcmp(last,"home"));
+ onlineInput(KEY_L);assert(view==PROFILE&&!strcmp(last,"me"));
+ onlineInput(KEY_R);onlineInput(KEY_RIGHT);assert(offsetPage==3);
+ onlineInput(KEY_LEFT);assert(offsetPage==0);
+ onlineInput(KEY_ZL);assert(!strcmp(last,"previous"));
+ onlineInput(KEY_ZR);assert(!strcmp(last,"next"));
+ onlineInput(KEY_L);onlineInput(KEY_A);assert(confirmLogout&&unlocked);
+ onlineInput(KEY_A);assert(!unlocked&&!demo&&!strcmp(last,"logout"));
+ puts("Login gate, navigation, pages, ZL/ZR and logout OK");
+}

@@ -1,0 +1,118 @@
+import {createCipheriv,createDecipheriv,createHash,randomBytes} from 'node:crypto';
+import {readFileSync,writeFileSync,renameSync,rmSync,readdirSync,statSync} from 'node:fs';
+import sharp from 'sharp';
+import QRCode from 'qrcode';
+sharp.cache(false);
+sharp.concurrency(1);
+const clean=(text,max)=>String(text||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^ -~]/g,' ').replace(/ +/g,' ').trim().slice(0,max);
+const idOK=id=>/^[a-zA-Z0-9]{22}$/.test(id);
+function fail(status){throw Object.assign(Error(),{status})}
+const day=86400000;
+export function library(dir,request){
+ const filename=k=>dir+'/'+createHash('sha256').update(k).digest('hex');
+ const busy=new Set();
+ function save(k,obj){
+  const iv=randomBytes(12),c=createCipheriv('aes-256-gcm',Buffer.from(k,'base64url'),iv);
+  const bytes=Buffer.concat([iv,c.update(JSON.stringify(obj)),c.final(),c.getAuthTag()]);
+  const name=filename(k);
+  writeFileSync(name+'.tmp',bytes,{mode:0o600});
+  renameSync(name+'.tmp',name);
+ }
+ function load(k){
+  try{
+   const b=readFileSync(filename(k)),d=createDecipheriv('aes-256-gcm',Buffer.from(k,'base64url'),b.subarray(0,12));
+   d.setAuthTag(b.subarray(-16));
+   return JSON.parse(Buffer.concat([d.update(b.subarray(12,-16)),d.final()]));
+  }catch{fail(401)}
+ }
+ function issue(token){
+  if(!token.access_token||!token.refresh_token)fail(401);
+  const key=randomBytes(32).toString('base64url');
+  save(key,{access:token.access_token,refresh:token.refresh_token,exp:Date.now()+token.expires_in*1000});
+  return key;
+ }
+ function expire(){
+  for(const name of readdirSync(dir))if(/^[a-f0-9]{64}(\.tmp)?$/.test(name)){
+   try{if(Date.now()-statSync(dir+'/'+name).mtimeMs>30*day)rmSync(dir+'/'+name)}catch{}
+  }
+ }
+ async function run(body,client_id){
+  const [k,cmd,arg='',start='0']=body.split('\n');
+  if(!/^[A-Za-z0-9_-]{43}$/.test(k))fail(401);
+  if(busy.has(k))fail(409);
+  busy.add(k);
+  try{
+   if(cmd==='logout'){rmSync(filename(k),{force:true});return 'OK'}
+   const session=load(k);
+   if(Date.now()>session.exp-60000){
+    const r=await request('https://accounts.spotify.com/api/token',{method:'POST',redirect:'error',signal:AbortSignal.timeout(6000),
+     body:new URLSearchParams({client_id,grant_type:'refresh_token',refresh_token:session.refresh})});
+    if(r.status===400){rmSync(filename(k),{force:true});fail(401)}
+    if(!r.ok)fail(r.status);
+    const t=await r.json();
+    if(!t.access_token)fail(502);
+    session.access=t.access_token;session.refresh=t.refresh_token||session.refresh;session.exp=Date.now()+1000*t.expires_in;
+    save(k,session);
+   }
+   async function api(endpoint,method='GET',data){
+    const r=await request('https://api.spotify.com/v1/'+endpoint,{method,signal:AbortSignal.timeout(6500),redirect:'error',
+     headers:{Authorization:'Bearer '+session.access,'Content-Type':'application/json'},body:JSON.stringify(data)});
+    if(!r.ok)fail(r.status);
+    return r.status===204||method!=='GET'?null:r.json();
+   }
+   if(['pause','play','next','previous'].includes(cmd)){
+    if(arg&&(!idOK(arg)||cmd!=='play'))fail(400);
+    await api('me/player/'+cmd,['next','previous'].includes(cmd)?'POST':'PUT',arg?{uris:['spotify:track:'+arg]}:undefined);
+    return 'OK';
+   }
+   if(!/^\d{1,7}$/.test(start))fail(400);
+   const offset=Number(start),params='limit=3&offset='+offset;
+   let rows=[],more=false;
+   const track=t=>({type:'track',id:t?.id,title:t?.name||'Non disponibile',subtitle:t?.artists?.map(a=>a.name).join(', ')||t?.show?.name,images:t?.album?.images||t?.images,play:t?.type==='track'&&t?.is_playable!==false&&!t?.is_local});
+   if(cmd==='home'){
+    const p=await api('me/playlists?'+params);
+    rows=p.items.map(x=>({type:'playlist',id:x?.id,title:x?.name||'Playlist',subtitle:x?.owner?.display_name,images:x?.images}));
+    more=!!p.next;
+   }else if(cmd==='list'&&idOK(arg)){
+    const p=await api('playlists/'+arg+'/items?'+params);
+    rows=p.items.map(x=>track(x?.item??x?.track));more=!!p.next;
+   }else if(cmd==='search'&&arg.trim()){
+    const p=(await api('search?type=track&q='+encodeURIComponent(arg)+'&'+params)).tracks;
+    rows=p.items.map(track);more=!!p.next;
+   }else if(cmd==='me'){
+    const p=await api('me');
+    rows=[{type:'user',id:p.id,title:p.display_name||p.id,subtitle:'Profilo Spotify',images:p.images}];
+   }else if(cmd==='now'){
+    const p=await api('me/player');
+    if(p?.item)rows=[{...track(p.item),subtitle:(p.is_playing?'Play':'Pausa')+' / '+(p.device?.name||'Spotify')}];
+   }else fail(400);
+   const parts=await Promise.all(rows.slice(0,3).map(async r=>{
+    const id=idOK(r.id)?r.id:'';
+    const art=await picture(r.images,request);
+    const qr=Buffer.alloc(41*41);
+    if(r.id&&/^[\w.-]{1,48}$/.test(r.id)){
+     const q=QRCode.create('https://open.spotify.com/'+r.type+'/'+r.id,{version:6,errorCorrectionLevel:'L'});
+     qr.set(q.modules.data);
+    }
+    const meta=Buffer.alloc(128);
+    meta.write(id,0);meta.write(clean(r.title,48)||'Spotify',23);meta.write(clean(r.subtitle,47),72);
+    meta[120]=r.play&&id?1:0;meta[121]=art?1:0;meta[122]=qr[0];
+    return Buffer.concat([meta,art||Buffer.alloc(112*112*3),qr]);
+   }));
+   return Buffer.concat([Buffer.from([83,53,parts.length,+more]),...parts]);
+  }finally{busy.delete(k)}
+ }
+ return {issue,expire,run};
+}
+async function picture(images,request){
+ try{
+  const img=images?.slice().sort((a,b)=>Math.abs(a.width-160)-Math.abs(b.width-160))[0];
+  const u=new URL(img.url);
+  if(u.protocol!=='https:'||u.port||u.username||u.password||!/(^|\.)(scdn\.co|spotifycdn\.com)$/.test(u.hostname))return;
+  const r=await request(u,{redirect:'error',signal:AbortSignal.timeout(3800)});
+  if(!r.ok)return;
+  let size=0;const chunks=[];
+  for await(const data of r.body){size+=data.length;if(size>1500000)return;chunks.push(data)}
+  return await sharp(Buffer.concat(chunks),{limitInputPixels:5000000}).resize(112,112,{fit:'contain',background:'#0e1416'}).removeAlpha().toColourspace('srgb').raw().toBuffer();
+ }catch{return}
+}

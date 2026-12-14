@@ -1,3 +1,4 @@
+import {library} from './library.mjs';
 import http from 'node:http';
 import {randomBytes,randomInt,createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
@@ -10,7 +11,9 @@ const page=(title,body)=>`<!doctype html><html lang="it"><meta charset="utf-8"><
 function configured(){
  try{return readFileSync('/etc/newspotify3ds/client-id','utf8').trim()}catch{return ''}
 }
-export function server(client=configured,request=fetch){
+export function server(client=configured,request=fetch,dir='/var/lib/newspotify3ds'){
+ const lib=library(dir,request);
+ if(client===configured)setInterval(lib.expire,3600000).unref();
  const sessions=new Map();
  return http.createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store');
@@ -18,7 +21,7 @@ export function server(client=configured,request=fetch){
   res.setHeader('Content-Security-Policy',"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'");
   res.setHeader('X-Content-Type-Options','nosniff');
   function reply(status,text){
-   res.writeHead(status,{'Content-Type':(text.startsWith('<')?'text/html':'text/plain')+'; charset=utf-8'});
+   res.writeHead(status,{'Content-Type':Buffer.isBuffer(text)?'application/octet-stream':(text.startsWith('<')?'text/html':'text/plain')+'; charset=utf-8'});
    res.end(text);
   }
   const now=Date.now();
@@ -26,16 +29,19 @@ export function server(client=configured,request=fetch){
   const u=new URL(req.url,base), path=u.pathname, post=req.method==='POST';
   const client_id=client(),ready=/^[A-Za-z0-9]{32}$/.test(client_id);
   if(!post&&path==='/pair/')return reply(200,page('Collega il tuo 3DS',ready?
-   '<p>Inserisci il codice della scheda Wi-Fi della tua console. Autorizza solo un dispositivo che hai davanti.</p><form action="/pair/login" method="post"><input aria-label="Codice della console" name="pin" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" required placeholder="00000000" autocomplete="off"><button>Continua con Spotify</button></form><small>Progetto indipendente. Il 3DS riceve i nomi delle prime tre playlist e fino a 20 titoli e artisti per ciascuna. Nessuna password viene richiesta qui.</small>':
+   '<p>Inserisci il codice della scheda Wi-Fi della tua console. Autorizza solo un dispositivo che hai davanti.</p><form action="/pair/login" method="post"><input aria-label="Codice della console" name="pin" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" required placeholder="00000000" autocomplete="off"><button>Continua con Spotify</button></form><small>Progetto indipendente. La 0.5.0 accede al profilo, alle playlist e ai controlli Spotify Connect. I token restano cifrati sul server fino alla disconnessione o alla scadenza. La chiave sulla SD permette di usare la sessione. Associa solo la tua console. Nessuna password viene richiesta qui.</small>':
    '<p>Configurazione Spotify in attesa del Client ID. Riprova dopo l’attivazione sul server.</p>'));
   let body='';
   if(post)for await(const chunk of req){body+=chunk;if(body.length>256)return reply(413,'limit')}
+  if(post&&path==='/pair/api'){
+   try{return reply(200,await lib.run(body,client_id))}catch(e){return reply(e.status||502,'error')}
+  }
   if(post&&path==='/pair/start'){
    if(!ready)return reply(503,'setup');
    if(sessions.size>=500)return reply(429,'busy');
    let pin;do{pin=String(randomInt(10000000,100000000))}while(sessions.has(pin));
    const key=random();
-   sessions.set(pin,{key,details:body==='v=2',until:now+300000});
+   sessions.set(pin,{key,full:body==='v=3',details:body==='v=2',until:now+300000});
    return reply(200,pin+':'+key);
   }
   if(post&&path==='/pair/check'){
@@ -53,7 +59,7 @@ export function server(client=configured,request=fetch){
    if(!s)return reply(400,page('Codice errato o scaduto','<p>Apri di nuovo Wi-Fi sulla console e riprova con un codice nuovo.</p>'));
    const cookie=random();
    Object.assign(s,{cookie:hash(cookie),state:random(),verifier:random()});
-   const params=new URLSearchParams({response_type:'code',client_id,redirect_uri,scope:'playlist-read-private',state:s.state,code_challenge:hash(s.verifier),code_challenge_method:'S256'});
+   const params=new URLSearchParams({response_type:'code',client_id,redirect_uri,scope:s.full?'playlist-read-private playlist-read-collaborative user-read-private user-read-playback-state user-modify-playback-state':'playlist-read-private',state:s.state,code_challenge:hash(s.verifier),code_challenge_method:'S256'});
    res.setHeader('Set-Cookie','__Secure-ns3='+cookie+'; Path=/pair/; Max-Age=300; HttpOnly; Secure; SameSite=Lax');
    res.setHeader('Location','https://accounts.spotify.com/authorize?'+params);
    return reply(303,'');
@@ -69,7 +75,14 @@ export function server(client=configured,request=fetch){
     if(!code)throw Error();
     const token=await request('https://accounts.spotify.com/api/token',{method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),body:new URLSearchParams({grant_type:'authorization_code',code,client_id,redirect_uri,code_verifier:s.verifier})});
     if(!token.ok)throw Error();
-    const {access_token}=await token.json();
+    const grant=await token.json();
+    if(s.full){
+     if(Date.now()>=s.until)throw Error();
+     s.result='V3:'+lib.issue(grant);
+     s.until=Date.now()+90000;
+     return reply(200,page('Console collegata','<p>Premi Y sul 3DS entro 90 secondi. Poi puoi chiudere questa pagina.</p>'));
+    }
+    const {access_token}=grant;
     if(!access_token)throw Error();
     const r=await request('https://api.spotify.com/v1/me/playlists?limit=3',{headers:{Authorization:'Bearer '+access_token},redirect:'error',signal:AbortSignal.timeout(10000)});
     if(!r.ok||Date.now()>=s.until)throw Error();
