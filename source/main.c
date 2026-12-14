@@ -134,6 +134,16 @@ int main(void){
   night=autoNight&&(hour>=21||hour<7);
   u32 k=hidKeysDown();
   if(k&KEY_START)break;
+  if(hasMusic&&(demo||panel==LOCAL||panel==UPDATE_CIA))stopMusic(true);
+  musicTick();
+  if(hasMusic&&expanded&&panel==BASIC){
+   playbackPolicy();
+   if(k)musicInput(k);
+   if(expanded&&hasMusic&&(k||frame++%(lowPower()?24:6)==0))musicScreen();
+   if(!expanded)frame=0;
+   gspWaitForVBlank();continue;
+  }
+  if(!demo&&unlocked&&panel==BASIC&&k&&interceptMusic(k)){frame=0;k=0;}
   if(!demo&&unlocked&&panel==BASIC&&shelf(view)&&!recalling){
    u32 held=hidKeysHeld();
    circlePosition pad;hidCircleRead(&pad);
@@ -234,10 +244,10 @@ int main(void){
      if(unlocked&&shelves[savedShelf]==PINS)openPins();
      if(newer)strcpy(message,versionNote);
     }else if(k)onlineInput(k);
-    else if(options[3]&&!dragging&&!touchingList)autoSync();
+    else if(!hasMusic&&options[3]&&!dragging&&!touchingList)autoSync();
     if(requestLocal){
      requestLocal=false;coast=0;touchingList=false;dragging=0;
-     if(unlocked){playLive();if(liveExit)break;}
+     if(unlocked){selectMusic();}
      frame=0;
     }
    }
@@ -264,13 +274,14 @@ int main(void){
   if(!demo){onlineDraw();continue;}
   if(R_FAILED(error)){
    consoleInit(GFX_TOP,NULL);
-   printf("NewSpotify3DS 1.8.0\nAudio DSP non disponibile: %08lX\nSTART: esci\n",(unsigned long)error);
+   printf("NewSpotify3DS 1.9.0\nAudio DSP non disponibile: %08lX\nSTART: esci\n",(unsigned long)error);
    while(aptMainLoop()){hidScanInput();if(hidKeysDown()&KEY_START)break;gspWaitForVBlank();}
    break;
   }
   if(k||frame++%(lowPower()?12:4)==0)draw();
   gspWaitForVBlank();
  }
+ if(hasMusic)stopMusic(unlocked);networkClose();
  countMusic(true);eraseVoice();checkpoint();
  if(heldAwake)aptSetSleepAllowed(true);
  discardUpdate();mpStop();

@@ -25,13 +25,16 @@ static void changeTimer(bool local){
  if(editMinutes<1||editMinutes>240)editMinutes=30;
  panel=TIMER_EDIT;
 }
+static void toggleMusic(void);
+static void playDraft(int index);
 static void playbackPolicy(void){
  if(deadline&&osGetTime()>=deadline){
   timerIndex=0;deadline=0;
   if(timerMP3){if(mpActive&&!mpPaused){mpPaused=true;ndspChnSetPaused(1,true);}}
+  else if(hasMusic){if(!musicPaused)toggleMusic();}
   else if(unlocked)remoteControl("pause","");
  }
- bool hold=keepAwake&&mpActive&&!mpPaused;
+ bool hold=keepAwake&&((mpActive&&!mpPaused)||(hasMusic&&!musicPaused));
  if(hold!=heldAwake){aptSetSleepAllowed(!hold);heldAwake=hold;}
 }
 static void timerLabel(char *text){
@@ -44,7 +47,7 @@ static void timerLabel(char *text){
 static void openNews(void){
  welcomeChecked=true;
  FILE *f=fopen(SEEN,"rb");
- if(f){char v[6]={0};size_t n=fread(v,1,5,f);fclose(f);if(n==5&&!strcmp(v,"1.8.0"))return;}
+ if(f){char v[6]={0};size_t n=fread(v,1,5,f);fclose(f);if(n==5&&!strcmp(v,"1.9.0"))return;}
  panel=NEWS;
 }
 static char linkedId[23];
@@ -164,7 +167,7 @@ static void extraDraw(void){
  backdrop(t,itemCount&&cards[indexOnPage].art?cards[indexOnPage].pixels:NULL);
  rect(b,0,0,320,240,INK);statusBar(t);
  if(panel==LOCAL){musicDraw(t,b);if(karaoke)karaokeScreen(t,mpTime);flushUI();return;}
- label(t,16,11,"NewSpotify 3DS   /   1.8.0",GREEN,1,290);
+ label(t,16,11,"NewSpotify 3DS   /   1.9.0",GREEN,1,290);
  label(t,16,46,itemCount?cards[indexOnPage].title:"Spotify",WHITE,1,392);
  if(panel==TIMER_EDIT){
   char timeText[40];snprintf(timeText,sizeof timeText,"%s   /   %d min",editLocal?"MP3":"Connect",editMinutes);
@@ -213,13 +216,13 @@ static void extraDraw(void){
   for(int j=0;j<6;j++)box(b,8,6+j*33,304,30,shelfNames[order[j]],j==focus);
   label(b,12,212,"B   Indietro",GRAY,0,308);
  }else if(panel==NEWS){
-  label(t,16,92,"Novita   /   1.8.0",GREEN,1,390);
+  label(t,16,92,"Novita   /   1.9.0",GREEN,1,390);
   label(t,16,130,"Spotify Premium   /   3DS",WHITE,1,390);
-  label(t,16,164,"A   Play / Pausa   ZL / ZR   Brano",GRAY,0,390);
+  label(t,16,164,"B   Menu     X   Testi     Y   Coda",GRAY,0,390);
   label(b,14,18,"Audio 3DS",WHITE,1,310);
-  label(b,14,57,"A   Audio sulla console",WHITE,0,310);
-  label(b,14,94,"Tocca la barra per spostarti",GREEN,0,310);
-  label(b,14,131,"R Extra   /   Audio chiuso",WHITE,0,310);
+  label(b,14,57,"Musica in background",WHITE,0,310);
+  label(b,14,94,"Volume touch e ripetizione",GREEN,0,310);
+  label(b,14,131,"Riprendi dalla barra",WHITE,0,310);
   box(b,10,181,300,46,"A   Continua",true);
  }else if(panel==MORE_OPTIONS){
   rect(t,16,43,366,46,inks[4]);
@@ -255,7 +258,7 @@ static void extraDraw(void){
    int pos=focus/4*4+j;
    box(b,6,6+j*39,308,35,draft[pos].title,pos==focus);
   }
-  box(b,6,169,308,47,"A   Invia il primo a Spotify",drafts>0);
+  box(b,6,169,308,47,"A   Riproduci su 3DS",drafts>0);
  }else if(panel==VERSES){
   if(karaoke)karaokeScreen(t,progress());else showText(t,progress());
   label(b,14,151,"L   Karaoke",GREEN,0,310);
@@ -462,7 +465,7 @@ static void extraInput(u32 k){
  }
  if(panel==NEWS){
   if((k&(KEY_A|KEY_B))||(tap&&y>=181)){
-   FILE *f=fopen(SEEN,"wb");if(f){fwrite("1.8.0",1,5,f);fclose(f);}
+   FILE *f=fopen(SEEN,"wb");if(f){fwrite("1.9.0",1,5,f);fclose(f);}
    panel=BASIC;focus=0;
   }
   return;
@@ -484,7 +487,8 @@ static void extraInput(u32 k){
    int j=focus+((k&KEY_L)?-1:1);
    if(j>=0&&j<drafts){Draft tmp=draft[j];draft[j]=draft[focus];draft[focus]=tmp;focus=j;}
   }else if((k&(KEY_X|KEY_A|KEY_ZR))||(tap&&y>=169&&y<216)){
-   int j=(k&(KEY_X|KEY_ZR))?focus:0;
+   if(!(k&(KEY_X|KEY_ZR))){playDraft(focus);return;}
+   int j=focus;
    if(!(k&KEY_X)){
     waitUI("Spotify...");
     if(!callApi("enqueue",draft[j].id,0))return;
@@ -583,7 +587,8 @@ static void extraInput(u32 k){
  else if(id<=3)editTrack(id);
  else if(id==4){
   panel=BASIC;
-  if(loadView(NOW,0)&&itemCount){panel=VERSES;linkedId[0]=0;lineCount=0;syncedText();}
+  if(hasMusic){expanded=true;showLyrics=true;}
+  else if(loadView(NOW,0)&&itemCount){panel=VERSES;linkedId[0]=0;lineCount=0;syncedText();}
  }else if(id==5){panel=LOCAL;scanMusic();}
  else if(id==6)panel=CONFIG;
  else if(id==8)panel=MANAGE;

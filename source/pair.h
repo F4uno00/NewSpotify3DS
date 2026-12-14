@@ -33,7 +33,10 @@ static size_t collect(char *s,size_t size,size_t count,void *user){
  received+=len; reply[received]=0;
  return len;
 }
-static long postBytes(const char *url,const char *body,size_t length){
+// The main thread owns the SOC and curl lifetime, including background playback.
+static void *networkPool;
+static bool networkOpen(void){
+ if(networkPool)return true;
  strcpy(statusLine,"Wi-Fi non disponibile");
  mkdir("sdmc:/3ds",0777);
  mkdir("sdmc:/3ds/NewSpotify3DS",0777);
@@ -44,9 +47,17 @@ static long postBytes(const char *url,const char *body,size_t length){
  void *pool=memalign(4096,0x100000);
  if(!pool)return 0;
  if(R_FAILED(socInit(pool,0x100000))){free(pool);return 0;}
+ if(curl_global_init(CURL_GLOBAL_DEFAULT)!=CURLE_OK){socExit();free(pool);return false;}
+ networkPool=pool;return true;
+}
+static void networkClose(void){
+ if(networkPool){curl_global_cleanup();socExit();free(networkPool);networkPool=NULL;}
+}
+static long postBytes(const char *url,const char *body,size_t length){
+ if(!networkOpen())return 0;
  long code=0;
  received=0;reply[0]=0;
- if(curl_global_init(CURL_GLOBAL_DEFAULT)==CURLE_OK){
+ {
   CURL *c=curl_easy_init();
   if(c){
    if(updateBuffer){
@@ -68,9 +79,7 @@ static long postBytes(const char *url,const char *body,size_t length){
    else snprintf(statusLine,sizeof statusLine,tr("Wi-Fi / TLS: errore %d"),result);
    curl_easy_cleanup(c);
   }
-  curl_global_cleanup();
  }
- socExit();free(pool);
  return code;
 }
 static long postPair(const char *url,const char *body){return postBytes(url,body,strlen(body));}

@@ -1,69 +1,35 @@
 #pragma once
-// One HTTPS request per track or position change. Fixed-size NDSP ring, no audio files on SD.
-enum { LIVE_COUNT=8, LIVE_BYTES=9600 };
+#include <stdatomic.h>
+#include "sequence.h"
+
+// Only the worker touches its TLS handle and queued NDSP buffers.
+// UI code exchanges progress/cancellation with it and joins before freeing PCM.
+enum { LIVE_COUNT=12, LIVE_BYTES=9600 };
+static Thread receiver;
+static atomic_int cancelAudio,playedMs,filled;
 static ndspWaveBuf liveWave[LIVE_COUNT];
 static u8 *liveData;
 static int liveSlot,liveUsed,liveQueued,livePeak;
-static bool liveCancel,liveExit;
-enum { LIVE_RUN, LIVE_STOP, LIVE_BACK, LIVE_NEXT, LIVE_SEEK, LIVE_PAUSE, LIVE_END, LIVE_RETRY };
-static int liveCommand;
-static bool reconnecting;
-static u32 liveStart,livePosition,liveDuration;
-static unsigned long long lastPaint;
-static void livePanel(const char *state){
- u8 *b=gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,NULL,NULL);
- rect(b,0,0,320,240,INK);
- rawLabel(b,12,8,cards[indexOnPage].title,WHITE,1,310);
- rawLabel(b,12,38,state,GREEN,0,310);
- char elapsed[16],length[16];clockText(elapsed,livePosition);clockText(length,liveDuration);
- rawLabel(b,12,69,elapsed,GRAY,0,130);rawLabel(b,242,69,liveDuration?length:"--:--",GRAY,0,319);
- int px=liveDuration?(int)(livePosition*292ULL/liveDuration):0;
- rect(b,14,109,292,5,GRAY);
- if(px>0)rect(b,14,109,px,5,GREEN);
- if(liveDuration)rect(b,10+px,103,8,17,GREEN);
- box(b,6,137,81,44,"ZL  |<",false);
- box(b,92,137,136,44,liveCommand==LIVE_PAUSE?"A   Play":"A   Pausa",true);
- box(b,233,137,81,44,"ZR  >|",false);
- box(b,6,190,308,42,"B   Stop",false);
- flushUI();
-}
-static bool pollLive(void){
- if(liveCancel)return false;
- if(!aptMainLoop()){liveExit=liveCancel=true;liveCommand=LIVE_STOP;return false;}
- hidScanInput();
- u32 k=hidKeysDown();
- unsigned long long now=osGetTime();
- if(k&KEY_TOUCH){
-  touchPosition p;hidTouchRead(&p);
-  if(p.py>=190)k=KEY_B;
-  else if(p.py>=137&&p.py<182)k=p.px<90?KEY_ZL:p.px>=230?KEY_ZR:KEY_A;
-  else if(p.py>=88&&p.py<=131&&liveDuration){
-   int px=p.px<14?0:p.px>=306?291:(int)p.px-14;
-   livePosition=(u32)(liveDuration*(unsigned long long)px/292);
-   if(liveCommand!=LIVE_PAUSE)liveCommand=LIVE_SEEK;
-  }
- }
- if(deadline&&now>=deadline){deadline=0;timerIndex=0;k=KEY_B;}
- if(k&(KEY_B|KEY_START))liveCommand=LIVE_STOP;
- else if(k&KEY_ZL)liveCommand=LIVE_BACK;
- else if(k&KEY_ZR)liveCommand=LIVE_NEXT;
- else if(k&KEY_A)liveCommand=liveCommand==LIVE_PAUSE?LIVE_SEEK:LIVE_PAUSE;
- if(liveCommand!=LIVE_RUN){liveCancel=true;return false;}
- if(now-lastPaint>=250){
-  lastPaint=now;
-  livePanel(reconnecting?"Riconnessione...":liveQueued>=4?"Spotify   /   Audio 3DS":"Connessione...");
- }
- return true;
-}
+static long audioStatus;
+static CURLcode audioResult;
+static char liveRequest[84];
+static u32 liveStart;
+static int musicVolume=85,repeatLocal,retries;
+static bool randomLocal;
+static unsigned long long retryAt;
+static int sourceView,sourceIndex,sourceTotal,shuffleStep,shuffleLeft;
+static char sourceArg[64];
+static Card sourcePage[3];
+static int pageBase,pageSize;
+static bool pageMore;
+
 static void samplePosition(void){
- if(liveCommand==LIVE_SEEK)return;
  int pending=0;
  for(int i=0;i<LIVE_COUNT;i++)if(liveWave[i].status==NDSP_WBUF_QUEUED||liveWave[i].status==NDSP_WBUF_PLAYING)pending++;
- livePosition=liveStart+100*(liveQueued>pending?liveQueued-pending:0);
- if(liveDuration&&livePosition>liveDuration)livePosition=liveDuration;
+ playedMs=liveStart+100*(liveQueued>pending?liveQueued-pending:0);
 }
 static int liveProgress(void *ctx,curl_off_t a,curl_off_t b,curl_off_t c,curl_off_t d){
- return !pollLive();
+ return cancelAudio;
 }
 static size_t liveWrite(char *p,size_t width,size_t count,void *arg){
  size_t len=width*count,left=len;
@@ -73,8 +39,8 @@ static size_t liveWrite(char *p,size_t width,size_t count,void *arg){
  while(left){
   ndspWaveBuf *buf=&liveWave[liveSlot];
   while(buf->status!=NDSP_WBUF_DONE&&buf->status!=NDSP_WBUF_FREE){
-   if(!pollLive())return 0;
-   gspWaitForVBlank();
+   if(cancelAudio)return 0;
+   svcSleepThread(10000000);
   }
   u8 *dst=liveData+liveSlot*LIVE_BYTES;
   size_t n=LIVE_BYTES-liveUsed;
@@ -88,10 +54,10 @@ static size_t liveWrite(char *p,size_t width,size_t count,void *arg){
    DSP_FlushDataCache(dst,LIVE_BYTES);
    ndspChnWaveBufAdd(2,buf);
    liveSlot=(liveSlot+1)%LIVE_COUNT;liveUsed=0;
-   ++liveQueued;samplePosition();
+   ++liveQueued;filled=liveQueued;samplePosition();
    if(liveQueued==4){
     ndspChnSetPaused(2,false);
-    livePanel("Spotify   /   Audio 3DS");
+
    }
   }
  }
@@ -103,58 +69,15 @@ static void liveChannel(void){
  float mix[12]={1.0f,1.0f};ndspChnSetMix(2,mix);
  ndspChnSetPaused(2,false);
 }
-static void liveResult(void){
- u8 *b=gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,NULL,NULL);
- rect(b,0,0,320,240,INK);
- label(b,12,16,"Audio 3DS   /   1.8.0",GREEN,1,310);
- rawLabel(b,12,61,message,WHITE,0,315);
- char stats[64];snprintf(stats,sizeof stats,"PCM %d KB    Peak %d",liveQueued*LIVE_BYTES/1024,livePeak);
- rawLabel(b,12,99,stats,GRAY,0,310);
- if(ready)label(b,12,145,"Y   Test audio locale",GREEN,0,310);
- box(b,8,183,304,45,"B   Indietro",true);flushUI();
- while(aptMainLoop()){
-  hidScanInput();u32 k=hidKeysDown();
-  if(k&(KEY_B|KEY_START|KEY_TOUCH))return;
-  if((k&KEY_Y)&&ready){
-   s16 *tone=linearAlloc(LIVE_BYTES);
-   if(tone){
-    for(int i=0;i<LIVE_BYTES/4;i++)tone[2*i]=tone[2*i+1]=(s16)(3000*sin(6.28318530718*440*i/24000));
-    ndspWaveBuf waveTest={.data_vaddr=tone,.nsamples=LIVE_BYTES/4,.looping=true};
-    liveChannel();DSP_FlushDataCache(tone,LIVE_BYTES);ndspChnWaveBufAdd(2,&waveTest);
-    for(int j=0;j<24;j++)gspWaitForVBlank();
-    ndspChnWaveBufClear(2);ndspChnReset(2);linearFree(tone);
-   }
-  }
-  gspWaitForVBlank();
- }
- liveExit=true;
+static void applyVolume(void){
+ float gain=musicVolume/100.f;
+ float mix[12]={gain,gain};
+ ndspChnSetMix(2,mix);
 }
-static void streamTrack(void){
- liveCancel=false;livePeak=liveQueued=0;liveCommand=LIVE_RUN;lastPaint=0;liveStart=livePosition;
- Card *c=&cards[indexOnPage];
- if(!itemCount||collection(view)||view==PROFILE||view==DEVICES||strlen(c->id)!=22){
-  strcpy(message,"Seleziona un brano Spotify");return;
- }
- if(!audio()){error=0;strcpy(message,"DSP non disponibile");return;}
- void *pool=memalign(4096,0x100000);
- liveData=linearAlloc(LIVE_COUNT*LIVE_BYTES);
- if(!pool||!liveData||R_FAILED(socInit(pool,0x100000))){
-  if(liveData)linearFree(liveData);
-  free(pool);strcpy(message,"Memoria / Wi-Fi");return;
- }
- showLink=fullPlayer=false;message[0]=0;
- u8 *top=gfxGetFramebuffer(GFX_TOP,GFX_LEFT,NULL,NULL);
- onlineDraw();
- u8 *other=gfxGetFramebuffer(GFX_TOP,GFX_LEFT,NULL,NULL);
- if(other!=top)memcpy(other,top,400*720);
- livePanel("Connessione...");
- liveCancel=liveExit=false;liveSlot=liveUsed=liveQueued=0;
- memset(liveWave,0,sizeof liveWave);
- liveChannel();
- ndspChnSetPaused(2,true);
- char request[84];snprintf(request,sizeof request,"%.43s%.22s:%lu",token,c->id,(unsigned long)liveStart);
- long status=0;CURLcode result=CURLE_FAILED_INIT;
- if(curl_global_init(CURL_GLOBAL_DEFAULT)==CURLE_OK){
+static void receiveMusic(void *unused){
+ CURLcode result=CURLE_FAILED_INIT;
+ long status=0;
+ char *request=liveRequest;
   CURL *curl=curl_easy_init();
   if(curl){
    curl_easy_setopt(curl,CURLOPT_URL,BASE "audio");
@@ -175,75 +98,307 @@ static void streamTrack(void){
    result=curl_easy_perform(curl);
    curl_easy_getinfo(curl,CURLINFO_RESPONSE_CODE,&status);curl_easy_cleanup(curl);
   }
-  curl_global_cleanup();
- }
- memset(request,0,sizeof request);
- if(!liveCancel&&liveQueued>=4&&result==CURLE_OK){
-  unsigned long long end=osGetTime()+1000;
-  while(osGetTime()<end&&pollLive()){samplePosition();if(livePosition>=liveStart+100*liveQueued)break;gspWaitForVBlank();}
+ audioResult=result;audioStatus=status;
+ if(!cancelAudio&&liveQueued>=4&&result==CURLE_OK){
+  unsigned long long end=osGetTime()+1200;
+  while(osGetTime()<end&&!cancelAudio){
+   samplePosition();
+   if(playedMs>=liveStart+100*liveQueued)break;
+   svcSleepThread(12000000);
+  }
  }
  samplePosition();
- ndspChnWaveBufClear(2);ndspChnReset(2);linearFree(liveData);liveData=NULL;
- socExit();free(pool);
- if(liveCancel)strcpy(message,"Stop 3DS");
- else if(status==428||status==401)snprintf(message,sizeof message,"%ld   Rifai il login dal Profilo",status);
- else if(status==424)strcpy(message,"Spotify Web Player non pronto (424)");
- else if(status==403)strcpy(message,"Spotify ha negato Play (403)");
- else if(status==429)strcpy(message,"Player occupato, riprova (429)");
- else if(status==200&&liveQueued>=4&&result==CURLE_OK){
-  liveCommand=liveDuration&&livePosition+2200<liveDuration?LIVE_RETRY:LIVE_END;
-  strcpy(message,liveCommand==LIVE_END?"Fine audio 3DS":"Flusso interrotto");
- }
- else snprintf(message,sizeof message,"Audio 3DS   HTTP %ld   TLS %d",status,(int)result);
- if(!liveCancel&&liveCommand==LIVE_RUN&&(!status||status==429||status>=500||(status==200&&result!=CURLE_OK)))liveCommand=LIVE_RETRY;
- syncAt=osGetTime()+5000;
 }
-static void playLive(void){
- liveExit=false;livePosition=0;
- int retries=0;
- bool failed=false;
- if(keepAwake)aptSetSleepAllowed(false);
- for(;;){
-  liveDuration=le32(cards[indexOnPage].pad+1);
-  if(liveDuration>86400000)liveDuration=0;
-  streamTrack();
-  if(liveExit||liveCommand==LIVE_STOP)break;
-  handlePause:
-  if(liveCommand==LIVE_PAUSE){
-   if(keepAwake)aptSetSleepAllowed(true);
-   while(liveCommand==LIVE_PAUSE){
-    livePanel("In pausa");
-    for(int i=0;i<5&&liveCommand==LIVE_PAUSE;i++){
-     gspWaitForVBlank();liveCancel=false;pollLive();
-    }
-   }
-   if(keepAwake)aptSetSleepAllowed(false);
-   if(liveExit||liveCommand==LIVE_STOP)break;
-  }
-  if(liveCommand==LIVE_RETRY){
-   if(++retries>2){failed=true;break;}
-   liveCancel=false;liveCommand=LIVE_RUN;reconnecting=true;lastPaint=0;
-   for(int i=0;i<75*retries;i++){
-    if(!pollLive())break;
-    gspWaitForVBlank();
-   }
-   reconnecting=false;
-   if(liveCommand==LIVE_PAUSE)goto handlePause;
-   if(liveCommand==LIVE_RUN)continue;
-   if(liveCommand==LIVE_STOP||liveExit)break;
-  }
-  if(liveCommand==LIVE_SEEK){retries=0;continue;}
-  if(liveCommand==LIVE_BACK||liveCommand==LIVE_NEXT||liveCommand==LIVE_END){
-   int dir=liveCommand==LIVE_BACK?-1:1;
-   livePosition=0;retries=0;
-   if(!nextPlayable(dir)){
-    if(dir<0&&unlocked&&itemCount)continue;
-    break;
-   }
-   continue;
-  }
-  failed=true;break;
+static void releaseReceiver(void){
+ if(!receiver)return;
+ cancelAudio=1;
+ threadJoin(receiver,UINT64_MAX);threadFree(receiver);receiver=NULL;
+ musicMs=playedMs;
+ if(musicLength&&musicMs>musicLength)musicMs=musicLength;
+ ndspChnWaveBufClear(2);ndspChnReset(2);
+ linearFree(liveData);liveData=NULL;memset(liveRequest,0,sizeof liveRequest);
+}
+static bool launchReceiver(void){
+ if(!networkOpen()||!audio()){error=0;strcpy(message,"DSP / Wi-Fi");return false;}
+ liveData=linearAlloc(LIVE_COUNT*LIVE_BYTES);
+ if(!liveData){strcpy(message,"Memoria audio insufficiente");return false;}
+ liveStart=musicMs;playedMs=liveStart;
+ cancelAudio=0;filled=0;liveSlot=liveUsed=liveQueued=livePeak=0;
+ memset(liveWave,0,sizeof liveWave);
+ liveChannel();applyVolume();ndspChnSetPaused(2,true);
+ snprintf(liveRequest,sizeof liveRequest,"%.43s%.22s:%lu",token,playingCard.id,(unsigned long)musicMs);
+ receiver=threadCreate(receiveMusic,NULL,128*1024,0x2f,-2,false);
+ if(!receiver){
+  linearFree(liveData);liveData=NULL;memset(liveRequest,0,sizeof liveRequest);
+  strcpy(message,"Thread audio non disponibile");return false;
  }
- if(keepAwake)aptSetSleepAllowed(true);
- if(failed&&!liveExit)liveResult();
+ musicPaused=false;retryAt=0;return true;
+}
+#define BOOKMARK "sdmc:/3ds/NewSpotify3DS/last-track.bin"
+typedef struct {u8 owner[32];char id[23];u32 position;} Bookmark;
+static Bookmark bookmark;
+static unsigned long long saveAt;
+static bool checkedResume;
+static bool trackId(const char *id){
+ return strlen(id)==22&&strspn(id,"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789")==22;
+}
+static bool sessionDigest(u8 *out){
+ return validKey(token)&&!mbedtls_md(mbedtls_md_info_from_type(MBEDTLS_MD_SHA256),(u8*)token,43,out);
+}
+static void saveMusic(void){
+ if(!hasMusic||volatileLogin||!sessionDigest(bookmark.owner))return;
+ strcpy(bookmark.id,playingCard.id);bookmark.position=musicMs;
+ FILE *f=fopen(BOOKMARK,"wb");
+ if(f){fwrite(&bookmark,sizeof bookmark,1,f);fclose(f);}
+ saveAt=osGetTime()+30000;
+}
+static void loadMusic(void){
+ if(volatileLogin||checkedResume||!unlocked)return;
+ checkedResume=true;
+ FILE *f=fopen(BOOKMARK,"rb");if(!f)return;
+ u8 hash[32];
+ hasResume=fread(&bookmark,sizeof bookmark,1,f)==1&&bookmark.id[22]==0&&trackId(bookmark.id)&&bookmark.position<86400000&&sessionDigest(hash)&&!memcmp(hash,bookmark.owner,32);
+ fclose(f);
+}
+static void stopMusic(bool keep){
+ releaseReceiver();
+ if(keep)saveMusic();
+ hasResume=keep&&hasMusic&&!volatileLogin;
+ hasMusic=expanded=showLyrics=musicPaused=false;
+ retryAt=0;syncAt=0;
+}
+static bool walkPage(int base,const char *single){
+ char cmd[40];
+ snprintf(cmd,sizeof cmd,"walk_%s",single?"single":verbs[sourceView]);
+ if(!callApi(cmd,single?single:sourceArg,base))return false;
+ int n=(u8)reply[2];
+ if(n<1||n>3||received!=8+n*sizeof(Card)||memcmp(reply,"S6",2))return false;
+ if(single){
+  if(!reply[124]||memcmp(reply+4,single,22)){
+   strcpy(message,"Brano non disponibile");return false;
+  }
+  memcpy(&playingCard,reply+4,sizeof playingCard);
+  playingCard.id[22]=playingCard.title[48]=playingCard.artist[47]=0;
+  return playingCard.play&&trackId(playingCard.id);
+ }
+ pageBase=base;pageSize=n;pageMore=reply[3]!=0;
+ sourceTotal=le32((u8*)reply+received-4);
+ if(sourceTotal>10000000||sourceTotal<base+n)sourceTotal=base+n;
+ memcpy(sourcePage,reply+4,n*sizeof(Card));
+ for(int i=0;i<n;i++)sourcePage[i].id[22]=sourcePage[i].title[48]=sourcePage[i].artist[47]=0;
+ return true;
+}
+static void startCurrent(u32 pos){
+ musicLength=le32(playingCard.pad+1);
+ if(musicLength>86400000)musicLength=0;
+ musicMs=musicLength&&pos>=musicLength?0:pos;
+ hasMusic=true;hasResume=false;retries=0;retryAt=0;
+ message[0]=0;showLink=fullPlayer=false;
+ {
+  char path[110];snprintf(path,sizeof path,"sdmc:/3ds/NewSpotify3DS/lyrics/%s.lrc",playingCard.id);
+  readLrc(path);strcpy(linkedId,playingCard.id);
+ }
+ saveMusic();
+ if(!launchReceiver())musicPaused=true;
+}
+static void selectMusic(void){
+ if(!itemCount||collection(view)||view==PROFILE||view==DEVICES||!trackId(cards[indexOnPage].id)){
+  strcpy(message,"Seleziona un brano Spotify");return;
+ }
+ releaseReceiver();sourceView=view==NOW?-1:view;
+ strcpy(sourceArg,view==FIND?term:(view==ALBUM||view==TRACKS)?playlist:"");
+ sourceIndex=offsetPage+indexOnPage;
+ pageBase=offsetPage;pageSize=itemCount;pageMore=more;
+ sourceTotal=shelf(view)?shelfTotal:0;
+ memcpy(sourcePage,cards,sizeof cards);
+ playingCard=cards[indexOnPage];expanded=true;showLyrics=false;
+ shuffleStep=shuffleLeft=0;
+ startCurrent(0);
+}
+static void playDraft(int index){
+ if(index<0||index>=drafts)return;
+ waitUI("Audio 3DS...");
+ if(!walkPage(0,draft[index].id))return;
+ releaseReceiver();
+ drafts--;memmove(draft+index,draft+index+1,(drafts-index)*sizeof(Draft));
+ if(!hasMusic)sourceView=-1;
+ panel=BASIC;focus=0;expanded=true;startCurrent(0);
+}
+static void resumeMusic(void){
+ if(!hasResume)return;
+ waitUI("Riprendi...");
+ if(!walkPage(0,bookmark.id))return;
+ sourceView=-1;expanded=true;startCurrent(bookmark.position);
+}
+static void toggleMusic(void){
+ if(!hasMusic){resumeMusic();return;}
+ if(musicPaused){retries=0;if(!launchReceiver())musicPaused=true;}
+ else{releaseReceiver();retryAt=0;musicPaused=true;saveMusic();}
+}
+static bool stepMusic(int dir,bool automatic){
+ releaseReceiver();
+ if(automatic&&repeatLocal==1){startCurrent(0);return true;}
+ if(dir>0&&drafts){
+  if(!walkPage(0,draft[0].id))return false;
+  drafts--;memmove(draft,draft+1,drafts*sizeof(Draft));
+  if(panel==PLAN)focus=0;
+  startCurrent(0);return true;
+ }
+ if(sourceView<0){
+  if(dir<0||repeatLocal==2){startCurrent(0);return true;}
+  return false;
+ }
+ if(randomLocal&&!shuffleStep){
+  if(!walkPage(sourceIndex/3*3,NULL))return false;
+  shuffleStep=musicStride(sourceTotal,(unsigned)rand());
+  shuffleLeft=sourceTotal-1;
+ }
+ for(int skip=0;skip<60;skip++){
+  int target=sourceIndex+dir;
+  if(randomLocal&&sourceTotal>0){
+   if(dir>0&&shuffleLeft==0){
+    if(repeatLocal!=2)return false;
+    shuffleLeft=sourceTotal;
+   }
+   target=(sourceIndex+dir*shuffleStep+sourceTotal)%sourceTotal;
+   if(dir>0)shuffleLeft--;else if(shuffleLeft<sourceTotal)shuffleLeft++;
+  }else if(target<0)target=0;
+  else if(target>=pageBase+pageSize&&!pageMore){
+   if(repeatLocal!=2)return false;
+   target=0;
+  }
+  if(target<pageBase||target>=pageBase+pageSize){
+   if(!walkPage(target/3*3,NULL)||target>=pageBase+pageSize)return false;
+  }
+  sourceIndex=target;
+  Card *c=&sourcePage[target-pageBase];
+  if(c->play&&trackId(c->id)){playingCard=*c;startCurrent(0);return true;}
+  if(!target&&dir<0)return false;
+ }
+ return false;
+}
+static void moveMusic(int dir,bool automatic){
+ message[0]=0;
+ if(!stepMusic(dir,automatic)){
+  if(!message[0])strcpy(message,"Fine lista");
+  if(automatic&&!strcmp(message,"Fine lista")){remove(BOOKMARK);stopMusic(false);}
+  else{musicPaused=true;retryAt=0;}
+ }
+}
+static void musicTick(void){
+ if(!unlocked){
+  if(hasMusic)stopMusic(false);
+  if(checkedResume){remove(BOOKMARK);checkedResume=hasResume=false;}
+  return;
+ }
+ loadMusic();
+ if(!hasMusic)return;
+ if(receiver){
+  musicMs=playedMs;
+  if(musicLength&&musicMs>musicLength)musicMs=musicLength;
+  if(osGetTime()>=saveAt)saveMusic();
+  if(R_SUCCEEDED(threadJoin(receiver,0))){
+   releaseReceiver();
+   bool finished=audioStatus==200&&audioResult==CURLE_OK&&liveQueued>=4&&(!musicLength||musicMs+2200>=musicLength);
+   if(finished){moveMusic(1,true);return;}
+   if((!audioStatus||audioStatus==200||audioStatus==429||audioStatus>=500)&&retries<2){
+    retryAt=osGetTime()+1500*(++retries);return;
+   }
+   musicPaused=true;
+   if(audioStatus==428||audioStatus==401)strcpy(message,"Rifai il login dal Profilo");
+   else snprintf(message,sizeof message,"Audio HTTP %ld / TLS %d",audioStatus,(int)audioResult);
+  }
+ }
+ if(retryAt&&osGetTime()>=retryAt){
+  retryAt=0;if(!launchReceiver())musicPaused=true;
+ }
+}
+static void musicBar(u8 *b){
+ rect(b,3,200,314,39,0x174235);
+ box(b,4,202,36,32,"|<",false);
+ if(hasMusic&&playingCard.art){
+  for(int y=0;y<32;y++)for(int x=0;x<32;x++){
+   const u8 *src=playingCard.pixels+3*((y*112/32)*112+x*112/32);
+   rect(b,43+x,202+y,1,1,(src[0]<<16)|(src[1]<<8)|src[2]);
+  }
+ }
+ rawLabel(b,hasMusic&&playingCard.art?80:45,208,hasMusic?playingCard.title:tr("Riprendi"),WHITE,0,216);
+ box(b,218,202,58,32,hasMusic&&!musicPaused?"Pausa":"Play",true);
+ box(b,279,202,37,32,">|",false);
+ int fill=hasMusic&&musicLength?(int)(musicMs*306ULL/musicLength):0;
+ rect(b,7,236,306,2,GRAY);if(fill)rect(b,7,236,fill,2,GREEN);
+}
+static void musicScreen(void){
+ u8 *t=gfxGetFramebuffer(GFX_TOP,GFX_LEFT,NULL,NULL),*b=gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,NULL,NULL);
+ backdrop(t,playingCard.art?playingCard.pixels:NULL);rect(b,0,0,320,240,INK);
+ if(showLyrics)karaokeScreen(t,musicMs);
+ else{
+  label(t,14,10,"Spotify   /   Audio 3DS",GREEN,1,290);statusBar(t);
+  if(playingCard.art)for(int y=0;y<144;y++)for(int x=0;x<144;x++){
+   const u8 *q=playingCard.pixels+3*((y*112/144)*112+x*112/144);
+   rect(t,12+x,52+y,1,1,(q[0]<<16)|(q[1]<<8)|q[2]);
+  }
+  movingTitle(t,168,74,playingCard.title,395);
+  rawLabel(t,168,109,playingCard.artist,WHITE,0,395);
+  label(t,168,151,musicPaused?"In pausa":retryAt?"Riconnessione...":filled<4?"Connessione...":"In ascolto",GREEN,0,396);
+  rawLabel(t,12,211,*message?message:"B   Menu     X   Testi     Y   Coda",GRAY,0,398);
+ }
+ char left[16],right[16],vol[24],queue[22];clockText(left,musicMs);clockText(right,musicLength);
+ snprintf(vol,sizeof vol,"Vol %d%%",musicVolume);snprintf(queue,sizeof queue,"Y  %s %d",english?"Queue":"Coda",drafts);
+ box(b,5,4,92,32,"B Menu",false);
+ box(b,101,4,109,32,queue,false);
+ box(b,214,4,101,32,"X Testi",showLyrics);
+ rawLabel(b,12,43,left,WHITE,0,110);rawLabel(b,248,43,musicLength?right:"--:--",WHITE,0,319);
+ progressBar(b,14,69,292,musicLength?(int)(musicMs*292ULL/musicLength):0);
+ rawLabel(b,12,91,vol,WHITE,0,102);
+ progressBar(b,105,99,194,musicVolume*194/100);
+ box(b,5,120,87,46,"ZL  |<",false);
+ box(b,96,120,128,46,musicPaused?"A   Play":"A   Pausa",true);
+ box(b,228,120,87,46,"ZR  >|",false);
+ box(b,5,170,152,34,randomLocal?"Mix ON":"Mix OFF",randomLocal);
+ box(b,161,170,154,34,(const char*[]){"Repeat OFF","Repeat 1","Repeat ALL"}[repeatLocal],repeatLocal!=0);
+ box(b,5,208,310,30,"Stop",false);flushUI();
+}
+static void musicInput(u32 k){
+ if(k&KEY_TOUCH){
+  touchPosition p;hidTouchRead(&p);int x=p.px,y=p.py;
+  if(y<39)k=x<99?KEY_B:x<212?KEY_Y:KEY_X;
+  else if(y<84&&musicLength){
+   u32 pos=(u32)(musicLength*(unsigned long long)(x<14?0:x>=306?291:x-14)/292);
+   releaseReceiver();musicMs=pos;retryAt=0;retries=0;
+   if(!musicPaused&&!launchReceiver())musicPaused=true;
+   saveMusic();return;
+  }else if(y>=84&&y<117){
+   musicVolume=x<=105?0:x>=299?100:(x-105)*100/194;
+   if(receiver)applyVolume();return;
+  }else if(y>=120&&y<168)k=x<94?KEY_ZL:x>=226?KEY_ZR:KEY_A;
+  else if(y>=170&&y<206){
+   if(x<160){randomLocal=!randomLocal;shuffleStep=0;}
+   else repeatLocal=(repeatLocal+1)%3;
+   return;
+  }else if(y>=208){stopMusic(true);return;}
+ }
+ if(k&(KEY_B|KEY_L|KEY_R|KEY_SELECT)){expanded=false;if(k&KEY_SELECT){panel=TOOLS;focus=0;}}
+ else if(k&KEY_Y){expanded=false;panel=PLAN;focus=0;}
+ else if(k&KEY_X)showLyrics=!showLyrics;
+ else if(k&KEY_A)toggleMusic();
+ else if(k&(KEY_ZL|KEY_ZR))moveMusic(k&KEY_ZL?-1:1,false);
+ else if(k&(KEY_UP|KEY_DOWN)){
+  musicVolume+=(k&KEY_UP)?5:-5;
+  if(musicVolume>100)musicVolume=100;
+  if(musicVolume<0)musicVolume=0;
+  if(receiver)applyVolume();
+ }
+}
+static bool interceptMusic(u32 k){
+ if(recalling||confirmLogout||(!hasMusic&&!hasResume))return false;
+ if(hasMusic&&(k&(KEY_ZL|KEY_ZR))){moveMusic(k&KEY_ZL?-1:1,false);return true;}
+ if(!(k&KEY_TOUCH))return false;
+ touchPosition p;hidTouchRead(&p);
+ if(p.py<201)return false;
+ if(!hasMusic){resumeMusic();return true;}
+ if(p.px<42||p.px>=278)moveMusic(p.px<42?-1:1,false);
+ else if(p.px>=218)toggleMusic();
+ else expanded=true;
+ return true;
 }

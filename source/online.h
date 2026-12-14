@@ -3,6 +3,12 @@ enum { HOME, FIND, NOW, PROFILE, TRACKS, PLAYLISTS, LIKED, ALBUMS, ALBUM, DEVICE
 typedef struct {char id[23],title[49],artist[48];u8 play,art,qr,pad[5],pixels[112*112*3],modules[41*41];} Card;
 _Static_assert(sizeof(Card)==128+112*112*3+41*41,"wire size");
 static Card cards[3];
+#ifdef NS_DEVICE
+static Card playingCard;
+static bool hasMusic,expanded,musicPaused,showLyrics,hasResume;
+static u32 musicMs,musicLength;
+static void musicBar(u8 *b);
+#endif
 static char token[44],term[64],playlist[23],message[64],heading[49];
 static bool unlocked,more,confirmLogout,showLink,volatileLogin;
 static int view,indexOnPage,itemCount,offsetPage,homePage;
@@ -588,7 +594,7 @@ static void onlineDraw(void){
   if(newer)label(t,12,215,versionNote,GREEN,0,390);
 #endif
   label(b,16,49,statusLine,WHITE,0,316);
-  label(b,16,82,token[0]?"Passaggio alla versione 1.8.0":"1   Scansiona il QR e inserisci il codice",GRAY,0,315);
+  label(b,16,82,token[0]?"Passaggio alla versione 1.9.0":"1   Scansiona il QR e inserisci il codice",GRAY,0,315);
   label(b,16,105,token[0]?"X   Autorizza i nuovi permessi":"2   Autorizza sul telefono, poi premi Y",GRAY,0,315);
   box(b,10,140,156,43,ticket[0]?"Y   Ho autorizzato":"A   Connetti",true);
   box(b,170,140,140,43,"B   MP3 offline",false);
@@ -599,7 +605,7 @@ static void onlineDraw(void){
  backdrop(t,itemCount&&c->art?c->pixels:NULL);
  for(int i=0;i<4;i++){int h=(int[]){5,10,7,4}[i];rect(t,16+5*i,22-h,3,2*h,GREEN);}
  label(t,43,12,"Spotify",GREEN,1,132);
- label(t,127,14,"1.8.0",GRAY,0,207);statusBar(t);
+ label(t,127,14,"1.9.0",GRAY,0,207);statusBar(t);
  if(showLink&&itemCount&&c->qr){
   rect(t,104,35,192,192,WHITE);
   for(int j=0;j<41;j++)for(int i=0;i<41;i++)if(c->modules[j*41+i])rect(t,118+i*4,49+j*4,4,4,0);
@@ -701,6 +707,11 @@ static void onlineDraw(void){
   }else box(b,91,163,137,32,middle,false);
   box(b,235,163,79,32,more?"Succ. >":"-",false);
  }
+#ifdef NS_DEVICE
+ if(hasMusic||hasResume)musicBar(b);
+ else
+#endif
+ {
  rect(b,3,200,314,39,running?0x194539:0x1b292b);
  box(b,4,202,36,32,"|<",false);
  if(liveButton()){
@@ -717,6 +728,7 @@ static void onlineDraw(void){
  box(b,279,202,37,32,">|",false);
  int fill=durationMs?(int)((unsigned long long)progress()*306/durationMs):0;
  rect(b,7,236,306,2,GRAY);if(fill)rect(b,7,236,fill,2,GREEN);
+ }
  if(recalling){
   rect(b,0,0,320,240,INK);
   label(b,10,8,"SELECT elimina   Destra modifica   X tutto",WHITE,0,316);

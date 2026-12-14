@@ -47,6 +47,7 @@ static size_t received;
 static char reply[245760],ticket[53],statusLine[48],last[32];
 static long postPair(const char *url,const char *body);
 #include "../source/online.h"
+#include "../source/sequence.h"
 static int requested;
 static long postPair(const char *url,const char *body){
  assert(strcmp(url,"api")==0);
@@ -83,6 +84,10 @@ static long postPair(const char *url,const char *body){
  return 200;
 }
 int main(void){
+ for(int n=1;n<100;n++)for(int seed=0;seed<100;seed++){
+  int stride=musicStride(n,seed),seen[100]={0};
+  for(int j=0;j<n;j++)assert(!seen[(j*stride)%n]++);
+ }
  assert(flingSteps(31,20)==0&&flingSteps(88,300)==0);
  assert(flingSteps(90,110)==3&&flingSteps(60,200)==2&&flingSteps(36,150)==1);
 
