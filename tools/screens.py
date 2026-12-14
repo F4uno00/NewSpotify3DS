@@ -19,7 +19,7 @@ with open('packaging/screens.rgb','wb') as f:
  for i in range(3):
   im=Image.new('RGB',(400,240),bg);d=ImageDraw.Draw(im)
   for j,h in enumerate([4,8,6,3]):d.rounded_rectangle((18+j*4,20-h,20+j*4,20+h),1,green)
-  text(41,20,'NewSpotify 3DS',15);text(382,20,'DEMO   /   0.2.2',11,gray,anchor='rm')
+  text(41,20,'NewSpotify 3DS',15);text(382,20,'DEMO   /   0.3.0',11,gray,anchor='rm')
   cover(18,47,146,i)
   text(183,67,'SINTESI LOCALE',11,green);text(182,98,songs[i],30);text(183,125,['Ambient','Synth pop','Elettronica'][i],16,gray,False)
   text(183,174,'0'+str(i+1)+'   /   03',13)
@@ -53,3 +53,12 @@ with open('packaging/screens.rgb','wb') as f:
  im=im.resize((400,240),Image.Resampling.LANCZOS)
  im.save('docs/Avvio.png')
  save()
+# UI type atlas: printable ASCII at two sizes, with advances.
+with open('packaging/font.bin','wb') as atlas:
+ for size in (13,16):
+  face=ImageFont.truetype('arialbd.ttf',size)
+  for code in range(32,127):
+   mask=Image.new('L',(20,22))
+   ImageDraw.Draw(mask).text((0,0),chr(code),font=face,fill=255)
+   atlas.write(bytes([round(face.getlength(chr(code)))]))
+   atlas.write(mask.tobytes())

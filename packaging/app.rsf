@@ -14,6 +14,7 @@ Option:
 AccessControlInfo:
   FileSystemAccess:
     - DirectSdmc
+    - DirectSdmcWrite
   SystemMode: 64MB
   IdealProcessor: 0
   AffinityMask: 1
@@ -93,10 +94,11 @@ AccessControlInfo:
     - ptm:u
     - ndm:u
     - ac:u
+    - soc:U
     - ir:USER
 SystemControlInfo:
   StackSize: 0x40000
-  RemasterVersion: 6
+  RemasterVersion: 7
   SaveDataSize: 128KB
   Dependency:
     ac: 0x0004013000002402L

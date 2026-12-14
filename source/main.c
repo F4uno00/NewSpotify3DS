@@ -46,12 +46,16 @@ static void synth(void){
  }
  DSP_FlushDataCache(pcm,COUNT*sizeof(s16));
 }
+static void remember(int id);
+static int offset;
+static s16 original[COUNT];
 static void selectSong(int n){
  song=(n+3)%3;
  if(!audio())return;
  ndspChnWaveBufClear(0);
  ndspChnSetPaused(0,false);
  synth();
+ memcpy(original,pcm,sizeof original);offset=0;remember(song);
  wave=(ndspWaveBuf){.data_vaddr=pcm,.nsamples=COUNT,.looping=true};
  ndspChnWaveBufAdd(0,&wave);
  playing=loaded=true;
@@ -67,19 +71,7 @@ static void rect(u8 *p,int x,int y,int w,int h,u32 rgb){
   q[0]=rgb;q[1]=rgb>>8;q[2]=rgb>>16;
  }
 }
-static void draw(void){
- u8 *t=gfxGetFramebuffer(GFX_TOP,GFX_LEFT,NULL,NULL);
- u8 *b=gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,NULL,NULL);
- const u8 *src=screens+song*720*720;
- memcpy(t,src,400*720);memcpy(b,src+400*720,320*720);
- rect(t,55,218,290,4,0x354342);
- int pos=loaded?ndspChnGetSamplePos(0)%COUNT:0;
- rect(t,55,218,pos*290/COUNT,4,0x37ed92);
- if(playing){
-  rect(b,152,181,5,20,0x0e1416);rect(b,163,181,5,20,0x0e1416);
- }else for(int i=0;i<18;i++)rect(b,154+i,180+i*6/10,1,22-i*12/10,0x0e1416);
- gfxFlushBuffers();gfxSwapBuffers();
-}
+#include "player.h"
 int main(void){
  gfxInitDefault();
  // The CIA boot logo is handled by HOME. This screen runs inside the app.
@@ -97,6 +89,7 @@ int main(void){
   }
   gspWaitForVBlank();
  }
+ loadPrefs();
  unsigned frame=0;
  while(aptMainLoop()){
   hidScanInput();
@@ -105,24 +98,21 @@ int main(void){
   if(k&KEY_A)toggle();
   else if(k&(KEY_L|KEY_LEFT|KEY_UP))selectSong(song-1);
   else if(k&(KEY_R|KEY_RIGHT|KEY_DOWN))selectSong(song+1);
-  else if(k&KEY_TOUCH){
-   touchPosition p;hidTouchRead(&p);
-   if(p.py>=31&&p.py<157&&p.px>=10&&p.px<311)selectSong((p.py-31)/42);
-   else if(p.py>=161&&p.py<=219&&p.px>=60&&p.px<=260){
-    if(p.px<126)selectSong(song-1);
-    else if(p.px>194)selectSong(song+1);
-    else toggle();
-   }
-  }
+  else if(k&KEY_TOUCH)touch();
+  else if(k&KEY_X)favorite(song);
+  else if(k&KEY_Y)navigate(1);
+  else if(k&KEY_B)navigate(0);
+  if(tab==3)receivePC();
   if(R_FAILED(error)){
    consoleInit(GFX_TOP,NULL);
-   printf("NewSpotify3DS 0.2.2\nAudio DSP non disponibile: %08lX\nSTART: esci\n",(unsigned long)error);
+   printf("NewSpotify3DS 0.3.0\nAudio DSP non disponibile: %08lX\nSTART: esci\n",(unsigned long)error);
    while(aptMainLoop()){hidScanInput();if(hidKeysDown()&KEY_START)break;gspWaitForVBlank();}
    break;
   }
   if(k||frame++%4==0)draw();
   gspWaitForVBlank();
  }
+ disconnectPC();
  if(ready){ndspChnWaveBufClear(0);ndspExit();linearFree(pcm);}
  gfxExit();return 0;
 }
