@@ -109,7 +109,11 @@ export function library(dir,request){
     return 'OK';
    }
    if(!/^\d{1,7}$/.test(start))fail(400);
-   const offset=Number(start),params='limit=3&offset='+offset;
+   const feed=['picks','history','home','liked','albums'].includes(cmd)&&['ahead','eco'].includes(arg);
+   if(feed&&!session.manager)fail(428);
+   const count=feed&&arg==='ahead'?6:3;
+   let total=0;
+   const offset=Number(start),params='limit='+count+'&offset='+offset;
    let rows=[],more=false,extra=Buffer.alloc(0);
    const track=t=>({type:'track',id:t?.id,title:t?.name||'Non disponibile',subtitle:t?.artists?.map(a=>a.name).join(', ')||t?.show?.name,images:t?.album?.images||t?.images,play:t?.type==='track'&&t?.is_playable!==false&&!t?.is_local});
    if(cmd==='picks'||cmd==='history'){
@@ -127,12 +131,12 @@ export function library(dir,request){
       if(!unique.has(x.track.id))unique.set(x.track.id,x);
      all=[...unique.values()];
     }
-    rows=all.slice(offset,offset+3).map(x=>{
+    total=all.length;rows=all.slice(offset,offset+count).map(x=>{
      const r=track(x.track);
      if(cmd==='history'&&x.played_at)r.subtitle=x.played_at.slice(0,16).replace('T',' ')+' UTC / '+(r.subtitle||'');
      return r;
     });
-    more=all.length>offset+3;
+    more=all.length>offset+count;
    }else if(cmd==='record'&&idOK(arg)){
     const a=await api('albums/'+arg);
     const list=offset+3<=a.tracks.items.length||!a.tracks.next?a.tracks:await api('albums/'+arg+'/tracks?'+params);
@@ -153,10 +157,10 @@ export function library(dir,request){
     rows=p.items.slice(offset,offset+3).map(x=>track(x.track));
     more=p.items.length>offset+3;
    }else if(cmd==='liked'){
-    const p=await api('me/tracks?'+params);
+    const p=await api('me/tracks?'+params);total=p.total||0;
     rows=p.items.map(x=>track(x.track));more=!!p.next;
    }else if(cmd==='albums'){
-    const p=await api('me/albums?'+params);
+    const p=await api('me/albums?'+params);total=p.total||0;
     rows=p.items.map(({album:a})=>({type:'album',title:a?.name,id:a?.id,subtitle:a?.artists?.map(x=>x.name).join(', '),images:a?.images}));
     more=!!p.next;
    }else if(cmd==='album'&&idOK(arg)){
@@ -167,7 +171,7 @@ export function library(dir,request){
     rows=p.devices.slice(offset,offset+3).map(d=>({type:'device',title:d.name,subtitle:d.is_restricted?'Limitato':d.is_active?'Attivo':d.type,device:d.is_restricted?'':d.id}));
     more=p.devices.length>offset+3;
    }else if(cmd==='home'){
-    const p=await api('me/playlists?'+params);
+    const p=await api('me/playlists?'+params);total=p.total||0;
     rows=p.items.map(x=>({type:'playlist',id:x?.id,title:x?.name||'Playlist',subtitle:x?.owner?.display_name,images:x?.images}));
     more=!!p.next;
    }else if(cmd==='list'&&idOK(arg)){
@@ -207,7 +211,7 @@ export function library(dir,request){
     }
     if(p?.item)rows=[{...track(p.item),subtitle:(p.is_playing?'Play':'Pausa')+' / '+(p.device?.name||'Spotify')}];
    }else fail(400);
-   const parts=await Promise.all(rows.slice(0,3).map(async r=>{
+   const parts=await Promise.all(rows.slice(0,count).map(async r=>{
     const id=idOK(r.id)?r.id:'';
     const art=await cachedPicture(r.images,request);
     const qr=Buffer.alloc(41*41);
@@ -221,7 +225,11 @@ export function library(dir,request){
     if(r.type==='device'&&/^[a-zA-Z0-9._:-]{1,96}$/.test(r.device||''))qr.write(r.device,0);
     return Buffer.concat([meta,art||Buffer.alloc(112*112*3),qr]);
    }));
-   return Buffer.concat([Buffer.from([83,53,parts.length,+more]),...parts,extra]);
+   if(feed){
+    extra=Buffer.alloc(4);
+    extra.writeUInt32LE(Math.min(10000000,Math.max(total,offset+parts.length+(more?1:0))));
+   }
+   return Buffer.concat([Buffer.from([83,feed?54:53,parts.length,+more]),...parts,extra]);
   }finally{busy.delete(k)}
  }
  return {issue,expire,run};

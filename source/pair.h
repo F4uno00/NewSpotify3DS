@@ -2,7 +2,7 @@
 #include "pair_assets.h"
 #define TRUST "sdmc:/3ds/NewSpotify3DS/isrg.pem"
 #define BASE "https://srv1397421.hstgr.cloud/pair/"
-static char ticket[53],statusLine[48],reply[122880];
+static char ticket[53],statusLine[48],reply[245760];
 #define BUILD_LIMIT (8*1024*1024)
 static u8 *updateBuffer;
 static size_t received;

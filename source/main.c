@@ -100,10 +100,12 @@ int main(void){
  onlineInit();
  loadPrefs();
  readPersonal();
+ if(unlocked&&shelves[savedShelf]==PINS)openPins();
  unsigned frame=0;
  bool touchingList=false,moved=false;
  int anchor=0,downX=0,downY=0;
  unsigned long long repeatAt=0;
+ int padLatch=0;
  while(aptMainLoop()){
   hidScanInput();
   unsigned hour=(osGetTime()/3600000)%24;
@@ -112,9 +114,16 @@ int main(void){
   if(k&KEY_START)break;
   if(!demo&&unlocked&&panel==BASIC&&shelf(view)&&!recalling){
    u32 held=hidKeysHeld();
+   circlePosition pad;hidCircleRead(&pad);
+   int axis=padDirection(pad.dx,pad.dy);
+   const u32 circle=KEY_CPAD_UP|KEY_CPAD_DOWN|KEY_CPAD_LEFT|KEY_CPAD_RIGHT;
+   k&=~circle;held&=~circle;
+   if(abs(pad.dx)<28&&abs(pad.dy)<28)padLatch=0;
+   if(axis&&!padLatch&&!k){padLatch=axis;k=axis;}
+   if(axis==padLatch&&axis)held|=axis;
    if(k&(KEY_UP|KEY_DOWN))repeatAt=osGetTime()+420;
    else if(!k&&(held&(KEY_UP|KEY_DOWN))&&osGetTime()>=repeatAt){
-    k=held&(KEY_UP|KEY_DOWN);repeatAt=osGetTime()+170;
+    k=held&(KEY_UP|KEY_DOWN);repeatAt=osGetTime()+(abs(pad.dy)>120?135:185);
    }
    if(held&KEY_TOUCH){
     touchPosition p;hidTouchRead(&p);
@@ -134,6 +143,7 @@ int main(void){
     frame=0;
    }
   }else touchingList=false;
+  if(!shelf(view))padLatch=0;
   if(!demo&&unlocked&&panel==BASIC&&view==NOW&&!recalling&&!showLink){
    if(hidKeysHeld()&KEY_TOUCH){
     touchPosition p;hidTouchRead(&p);
@@ -168,7 +178,7 @@ int main(void){
    if(unlocked&&!welcomeChecked)openNews();
    if(unlocked&&!updateChecked&&options[2])checkRelease(message);
    if(!demo){
-    if(k||frame++%(dragging?2:lowPower()?30:running?5:10)==0){if(panel==BASIC)onlineDraw();else extraDraw();}
+    if(k||(slideDirection&&panel==BASIC)||frame++%(dragging?2:lowPower()?30:marqueeActive&&panel==BASIC?3:running?5:10)==0){if(panel==BASIC)onlineDraw();else extraDraw();}
     gspWaitForVBlank();continue;
    }
    k=0;
@@ -187,7 +197,7 @@ int main(void){
   if(!demo){onlineDraw();continue;}
   if(R_FAILED(error)){
    consoleInit(GFX_TOP,NULL);
-   printf("NewSpotify3DS 1.2.0\nAudio DSP non disponibile: %08lX\nSTART: esci\n",(unsigned long)error);
+   printf("NewSpotify3DS 1.3.0\nAudio DSP non disponibile: %08lX\nSTART: esci\n",(unsigned long)error);
    while(aptMainLoop()){hidScanInput();if(hidKeysDown()&KEY_START)break;gspWaitForVBlank();}
    break;
   }

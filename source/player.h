@@ -15,7 +15,7 @@ static const u32 inks[]={0x0e1416,0x071728,0x1e1126,0x241811,0x101419};
 #define INK (night?0x050609:inks[theme])
 #define WHITE (night?0xc1bcb2:0xf6faf8)
 #define GRAY 0xacb8b7
-static void rawLabel(u8 *p,int x,int y,const char *s,u32 c,int big,int end){
+static void clippedLabel(u8 *p,int x,int y,const char *s,u32 c,int big,int end,int left){
 
  if(y<0||y>220)return;
  for(;*s;s++){
@@ -29,8 +29,9 @@ static void rawLabel(u8 *p,int x,int y,const char *s,u32 c,int big,int end){
   }
   if(k<32||k>126)k='?';
   const u8 *a=letters+441*(big*95+k-32);
-  if(x+a[0]>end)break;
+  if(x>=end||(left==0&&x+a[0]>end))break;
   for(int j=0;j<20;j++)for(int i=0;i<20&&x+i<end;i++){
+   if(x+i<left)continue;
    unsigned v=a[1+j*20+i];
    if(!v)continue;
    u8 *q=p+3*(240*(x+i)+239-y-j);
@@ -38,6 +39,30 @@ static void rawLabel(u8 *p,int x,int y,const char *s,u32 c,int big,int end){
   }
   x+=a[0];
  }
+}
+static void rawLabel(u8 *p,int x,int y,const char *s,u32 c,int big,int end){
+ clippedLabel(p,x,y,s,c,big,end,0);
+}
+static bool lowPower(void);
+static bool marqueeActive;
+static void movingTitle(u8 *p,int x,int y,const char *s,int end){
+ static char previousTitle[49];
+ static unsigned long long started;
+ unsigned long long now=osGetTime();
+ if(strcmp(previousTitle,s)){snprintf(previousTitle,sizeof previousTitle,"%s",s);started=now;}
+ int width=0;
+ for(const unsigned char *q=(const unsigned char*)s;*q;q++){
+  if((*q&192)==128)continue;
+  unsigned ch=*q<32||*q>126?'?':*q;
+  width+=letters[441*(95+ch-32)];
+ }
+ int overflow=width-(end-x),shift=0;
+ marqueeActive=overflow>0&&motion&&!lowPower();
+ if(marqueeActive){
+  int phase=((now-started)/32)%(overflow+80);
+  shift=phase<40?0:phase-40>overflow?overflow:phase-40;
+ }
+ clippedLabel(p,x-shift,y,s,WHITE,1,end,x);
 }
 static void label(u8 *p,int x,int y,const char *s,u32 c,int big,int end){
  rawLabel(p,x,y,tr(s),c,big,end);

@@ -100,7 +100,7 @@ AccessControlInfo:
     - am:u
 SystemControlInfo:
   StackSize: 0x40000
-  RemasterVersion: 17
+  RemasterVersion: 18
   SaveDataSize: 128KB
   Dependency:
     ac: 0x0004013000002402L

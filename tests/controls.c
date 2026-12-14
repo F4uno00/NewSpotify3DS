@@ -27,6 +27,9 @@ static touchPosition touch;
 #define startPair()
 #define remove(...) 0
 #define motion 1
+#define movingTitle(...)
+static u8 savedShelf;
+#define writeOptions() ((void)0)
 #define notifications 1
 #define lowPower() 0
 #define tr(s) (s)
@@ -40,7 +43,7 @@ static void rect(u8 *p,int x,int y,int w,int h,int color){
 static int tab,group,calls;
 static bool demo;
 static size_t received;
-static char reply[122880],ticket[53],statusLine[48],last[32];
+static char reply[245760],ticket[53],statusLine[48],last[32];
 static long postPair(const char *url,const char *body);
 #include "../source/online.h"
 static int requested;
@@ -54,9 +57,10 @@ static long postPair(const char *url,const char *body){
  received=4+3*sizeof(Card);
  if(!strcmp(last,"picks")){
   int first=atoi(strrchr(body,'\n')+1);
-  int n=first>=6?1:3;
+  int n=first>=6?1:first>=3?4:6;
+  reply[1]='6';
   reply[2]=n;reply[3]=first+n<7;
-  received=4+n*sizeof(Card);
+  received=8+n*sizeof(Card);reply[received-4]=7;
   for(int j=0;j<n;j++){reply[27+j*sizeof(Card)]='a'+first+j;reply[125+j*sizeof(Card)]=1;}
  }
  if(!strcmp(last,"record"))received+=64;
@@ -70,6 +74,8 @@ static long postPair(const char *url,const char *body){
  return 200;
 }
 int main(void){
+ assert(padDirection(25,2)==0&&padDirection(70,70)==0&&padDirection(0,-130)==KEY_DOWN);
+ assert(padDirection(90,5)==KEY_RIGHT&&padDirection(-90,5)==KEY_LEFT&&padDirection(5,90)==KEY_UP);
  onlineDraw();
  for(int k=1;k<=KEY_RIGHT;k*=2)if(k!=KEY_A&&k!=KEY_X&&k!=KEY_Y)onlineInput(k);
  assert(!calls&&!unlocked&&!demo);
@@ -91,8 +97,10 @@ int main(void){
  onlineInput(KEY_R);assert(view==HOME&&!strcmp(last,"picks"));
  onlineInput(KEY_L);assert(view==PROFILE&&!strcmp(last,"profile"));
  onlineInput(KEY_R);
+ int baseline=calls;
  for(int i=1;i<=6;i++){
   onlineInput(KEY_DOWN);onlineDraw();
+  if(i<6)assert(calls==baseline);
   assert(cards[indexOnPage].title[0]=='a'+i);
   assert(offsetPage==(i>2?i-2:0));
  }
@@ -101,8 +109,10 @@ int main(void){
  onlineInput(KEY_UP);assert(offsetPage==0&&indexOnPage==0);
  scrollShelf(1,true);assert(offsetPage==1&&cards[0].title[0]=='b');
  scrollShelf(-1,true);assert(offsetPage==0&&cards[0].title[0]=='a');
+ int baseline=calls;
  for(int i=1;i<=6;i++){onlineInput(KEY_RIGHT);assert(view==shelves[i%6]);}
- onlineInput(KEY_LEFT);assert(view==ALBUMS);
+ onlineInput(KEY_LEFT);assert(view==ALBUMS&&savedShelf==5);
+ onlineInput(KEY_R);onlineInput(KEY_L);assert(view==ALBUMS);
  onlineInput(KEY_RIGHT);assert(view==HOME);
  onlineInput(KEY_RIGHT);assert(view==PINS&&!itemCount);onlineInput(KEY_LEFT);assert(view==HOME);
  onlineInput(KEY_ZL);assert(!strcmp(last,"previous"));

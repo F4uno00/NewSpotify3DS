@@ -36,7 +36,7 @@ static void timerLabel(char *text){
 static void openNews(void){
  welcomeChecked=true;
  FILE *f=fopen(SEEN,"rb");
- if(f){char v[6]={0};size_t n=fread(v,1,5,f);fclose(f);if(n==5&&!strcmp(v,"1.2.0"))return;}
+ if(f){char v[6]={0};size_t n=fread(v,1,5,f);fclose(f);if(n==5&&!strcmp(v,"1.3.0"))return;}
  panel=NEWS;
 }
 static char linkedId[23];
@@ -90,16 +90,16 @@ static void extraDraw(void){
  backdrop(t,itemCount&&cards[indexOnPage].art?cards[indexOnPage].pixels:NULL);
  rect(b,0,0,320,240,INK);statusBar(t);
  if(panel==LOCAL){musicDraw(t,b);flushUI();return;}
- label(t,16,11,"NewSpotify 3DS   /   1.2.0",GREEN,1,290);
+ label(t,16,11,"NewSpotify 3DS   /   1.3.0",GREEN,1,290);
  label(t,16,46,itemCount?cards[indexOnPage].title:"Spotify",WHITE,1,392);
  if(panel==NEWS){
-  label(t,16,92,"Novita   /   1.2.0",GREEN,1,390);
-  label(t,16,130,"Home   /   Scorrimento continuo",WHITE,1,390);
+  label(t,16,92,"Novita   /   1.3.0",GREEN,1,390);
+  label(t,16,130,"Home   /   Circle Pad",WHITE,1,390);
   label(t,16,164,"L/R   Menu      ZL/ZR   Brano",GRAY,0,390);
-  label(b,14,18,"Su/Giu   Scorri la lista",WHITE,1,310);
+  label(b,14,18,"Circle Pad   /   Su e giu",WHITE,1,310);
   label(b,14,57,"Sinistra/Destra   Categoria",WHITE,0,310);
-  label(b,14,94,"Trascina per scorrere",GREEN,0,310);
-  label(b,14,131,"Tocca la categoria per aggiornare",WHITE,0,310);
+  label(b,14,94,"Copertine e titoli scorrevoli",GREEN,0,310);
+  label(b,14,131,"Home ricorda la categoria",WHITE,0,310);
   box(b,10,181,300,46,"A   Continua",true);
  }else if(panel==MORE_OPTIONS){
   label(t,16,100,"MP3 / Timer / RGB",GREEN,1,380);
@@ -246,7 +246,7 @@ static void extraInput(u32 k){
  }
  if(panel==NEWS){
   if((k&(KEY_A|KEY_B))||(tap&&y>=181)){
-   FILE *f=fopen(SEEN,"wb");if(f){fwrite("1.2.0",1,5,f);fclose(f);}
+   FILE *f=fopen(SEEN,"wb");if(f){fwrite("1.3.0",1,5,f);fclose(f);}
    panel=BASIC;focus=0;
   }
   return;
