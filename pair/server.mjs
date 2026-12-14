@@ -1,0 +1,84 @@
+import http from 'node:http';
+import {randomBytes,randomInt,createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+const base='https://srv1397421.hstgr.cloud/pair/', redirect_uri=base+'callback';
+const random=()=>randomBytes(32).toString('base64url');
+const hash=s=>createHash('sha256').update(s).digest('base64url');
+const page=(title,body)=>`<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NewSpotify3DS · Pair</title>
+<style>body{margin:0;background:#0b1111;color:#f6faf8;font:17px/1.5 system-ui;display:grid;min-height:100svh;place-items:center}main{max-width:380px;padding:26px}b{color:#43eba1;font-size:15px}h1{font-size:35px;line-height:1.15;letter-spacing:-1px;margin:32px 0 16px}p,small{color:#aec0b9}input,button{box-sizing:border-box;width:100%;border-radius:16px;border:0;padding:16px;text-align:center}input{font:26px monospace;letter-spacing:5px;background:#1a2826;color:white}button{background:#43eba1;color:#071812;font:bold 17px system-ui;margin:16px 0}small{font-size:13px}</style>
+<main><b>● &nbsp; NewSpotify3DS</b><h1>${title}</h1>${body}</main></html>`;
+function configured(){
+ try{return readFileSync('/etc/newspotify3ds/client-id','utf8').trim()}catch{return ''}
+}
+export function server(client=configured,request=fetch){
+ const sessions=new Map();
+ return http.createServer(async(req,res)=>{
+  res.setHeader('Cache-Control','no-store');
+  res.setHeader('Referrer-Policy','no-referrer');
+  res.setHeader('Content-Security-Policy',"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'");
+  res.setHeader('X-Content-Type-Options','nosniff');
+  function reply(status,text){
+   res.writeHead(status,{'Content-Type':(text.startsWith('<')?'text/html':'text/plain')+'; charset=utf-8'});
+   res.end(text);
+  }
+  const now=Date.now();
+  for(const [pin,s] of sessions)if(s.until<=now)sessions.delete(pin);
+  const u=new URL(req.url,base), path=u.pathname, post=req.method==='POST';
+  const client_id=client(),ready=/^[A-Za-z0-9]{32}$/.test(client_id);
+  if(!post&&path==='/pair/')return reply(200,page('Collega il tuo 3DS',ready?
+   '<p>Inserisci il codice della scheda Wi-Fi della tua console. Autorizza solo un dispositivo che hai davanti.</p><form action="/pair/login" method="post"><input aria-label="Codice della console" name="pin" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" required placeholder="00000000" autocomplete="off"><button>Continua con Spotify</button></form><small>Progetto indipendente. Il 3DS riceve solo i nomi delle prime tre playlist. Nessuna password viene richiesta qui.</small>':
+   '<p>Configurazione Spotify in attesa del Client ID. Riprova dopo l’attivazione sul server.</p>'));
+  let body='';
+  if(post)for await(const chunk of req){body+=chunk;if(body.length>256)return reply(413,'limit')}
+  if(post&&path==='/pair/start'){
+   if(!ready)return reply(503,'setup');
+   if(sessions.size>=500)return reply(429,'busy');
+   let pin;do{pin=String(randomInt(10000000,100000000))}while(sessions.has(pin));
+   const key=random();
+   sessions.set(pin,{key,until:now+300000});
+   return reply(200,pin+':'+key);
+  }
+  if(post&&path==='/pair/check'){
+   const s=sessions.get(body.slice(0,8));
+   if(!s||body!==body.slice(0,8)+':'+s.key)return reply(410,'expired');
+   if(!s.result)return reply(202,'wait');
+   sessions.delete(body.slice(0,8));
+   return reply(200,s.result);
+  }
+  if(post&&path==='/pair/login'){
+   const s=sessions.get(new URLSearchParams(body).get('pin'));
+   if(!ready||req.headers.origin!==u.origin||!s||s.state||s.used)return reply(400,page('Codice non valido','<p>Apri di nuovo Wi-Fi sulla console e riprova con un codice nuovo.</p>'));
+   const cookie=random();
+   Object.assign(s,{cookie:hash(cookie),state:random(),verifier:random()});
+   const params=new URLSearchParams({response_type:'code',client_id,redirect_uri,scope:'playlist-read-private',state:s.state,code_challenge:hash(s.verifier),code_challenge_method:'S256'});
+   res.setHeader('Set-Cookie','__Secure-ns3='+cookie+'; Path=/pair/; Max-Age=300; HttpOnly; Secure; SameSite=Lax');
+   res.setHeader('Location','https://accounts.spotify.com/authorize?'+params);
+   return reply(303,'');
+  }
+  if(!post&&path==='/pair/callback'){
+   const cookie=(req.headers.cookie||'').match(/(?:^|; *)__Secure-ns3=([A-Za-z0-9_-]+)/)?.[1];
+   const s=[...sessions.values()].find(x=>x.state&&x.state===u.searchParams.get('state'));
+   if(!cookie||!s||s.used||s.cookie!==hash(cookie))return reply(400,page('Sessione non valida','<p>Ricomincia dalla console.</p>'));
+   s.used=true;
+   res.setHeader('Set-Cookie','__Secure-ns3=; Path=/pair/; Max-Age=0; HttpOnly; Secure; SameSite=Lax');
+   try{
+    const code=u.searchParams.get('code');
+    if(!code)throw Error();
+    const token=await request('https://accounts.spotify.com/api/token',{method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),body:new URLSearchParams({grant_type:'authorization_code',code,client_id,redirect_uri,code_verifier:s.verifier})});
+    if(!token.ok)throw Error();
+    const {access_token}=await token.json();
+    if(!access_token)throw Error();
+    const r=await request('https://api.spotify.com/v1/me/playlists?limit=3',{headers:{Authorization:'Bearer '+access_token},redirect:'error',signal:AbortSignal.timeout(10000)});
+    if(!r.ok||Date.now()>=s.until)throw Error();
+    const names=(await r.json()).items.filter(Boolean).slice(0,3).map(p=>p.name.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^ -~]/g,'?').slice(0,31)||'Playlist');
+    s.result='OK\n'+(names.join('\n')||'Nessuna playlist');
+    s.until=Date.now()+90000;
+    return reply(200,page('Accesso riuscito','<p>Premi Y sul 3DS entro 90 secondi per ricevere le playlist. Puoi chiudere questa pagina.</p>'));
+   }catch{
+    s.result='failed';
+    return reply(400,page('Accesso non completato','<p>Controlla le autorizzazioni e riprova dalla console.</p>'));
+   }finally{delete s.verifier;delete s.cookie}
+  }
+  reply(404,'missing');
+ });
+}

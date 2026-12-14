@@ -1,0 +1,37 @@
+import {server} from './server.mjs';
+import assert from 'node:assert/strict';
+import {once} from 'node:events';
+import {createHash} from 'node:crypto';
+let id='',challenge;
+const app=server(()=>id,async(url,o)=>{
+ if(url.endsWith('/token')){
+  assert.equal(createHash('sha256').update(o.body.get('code_verifier')).digest('base64url'),challenge);
+  return Response.json({access_token:'mock'});
+ }
+ assert.equal(o.headers.Authorization,'Bearer mock');
+ return Response.json({items:[{name:'Città'},{name:'Mix'}]});
+});
+app.listen(0,'127.0.0.1');
+await once(app,'listening');
+try{
+ const base='http://127.0.0.1:'+app.address().port+'/pair/';
+ const post=(path,body='')=>fetch(base+path,{method:'POST',body,redirect:'manual',headers:{Origin:'https://srv1397421.hstgr.cloud'}});
+ assert.equal((await post('start')).status,503);
+ id='a'.repeat(32);
+ const ticket=await(await post('start')).text();
+ assert.equal(ticket.length,52);
+ assert.equal((await post('check',ticket)).status,202);
+ assert.equal((await post('check',ticket+'x')).status,410);
+ const login=await post('login','pin='+ticket.slice(0,8));
+ assert.equal(login.status,303);
+ const params=new URL(login.headers.get('Location')).searchParams;
+ challenge=params.get('code_challenge');
+ const callback=base+'callback?code=demo&state='+params.get('state');
+ const headers={Cookie:login.headers.get('Set-Cookie').split(';')[0]};
+ assert.equal((await fetch(callback)).status,400);
+ assert.equal((await fetch(callback,{headers})).status,200);
+ assert.equal((await fetch(callback,{headers})).status,400);
+ assert.equal(await(await post('check',ticket)).text(),'OK\nCitta\nMix');
+ assert.equal((await post('check',ticket)).status,410);
+ console.log('PKCE, state, cookie, session and replay checks OK');
+}finally{app.close()}
