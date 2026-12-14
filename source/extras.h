@@ -1,7 +1,11 @@
 #pragma once
 #include "mp3.h"
-enum { BASIC, TOOLS, CONFIG, LOCAL, VERSES, ASK_REMOVE, EQ, MANAGE, CHOOSE, DROP, UPDATE_CIA, ADD_TRACK, PLAN, NEWS, MORE_OPTIONS, ARRANGE };
-static int panel,focus;
+enum { BASIC, TOOLS, CONFIG, LOCAL, VERSES, ASK_REMOVE, EQ, MANAGE, CHOOSE, DROP, UPDATE_CIA, ADD_TRACK, PLAN, NEWS, MORE_OPTIONS, ARRANGE, VOICE, MIXMENU };
+static int panel,focus,category,colorPart;
+static const int categoryItems[3][4]={{0,8,9,10},{1,3,4,5},{2,6,7,11}};
+static const char *categories[]={"Aspetto","Generale","Versione"};
+static const char *colors[]={"Accento","Sfondo","Testo","Secondario"};
+static u32 *colorTarget(void){return (u32*[]){accents+4,inks+4,&customText,&customMuted}[colorPart];}
 static bool fromMusic,visual=true;
 static char selectedSong[23];
 static const char *actions[]={"Coda Spotify","Aggiungi in coda","Salva nei preferiti","Togli dai preferiti","Testi Connect","MP3 dalla SD","Impostazioni","Demo locale","Playlist","Equalizzatore","Prepara brano","Coda locale"};
@@ -36,7 +40,7 @@ static void timerLabel(char *text){
 static void openNews(void){
  welcomeChecked=true;
  FILE *f=fopen(SEEN,"rb");
- if(f){char v[6]={0};size_t n=fread(v,1,5,f);fclose(f);if(n==5&&!strcmp(v,"1.4.0"))return;}
+ if(f){char v[6]={0};size_t n=fread(v,1,5,f);fclose(f);if(n==5&&!strcmp(v,"1.5.0"))return;}
  panel=NEWS;
 }
 static char linkedId[23];
@@ -69,7 +73,7 @@ static void syncedText(void){
 }
 static void musicDraw(u8 *t,u8 *b){
  char str[72],stamp[16],length[16];clockText(stamp,mpTime);clockText(length,mpLength);
- label(t,18,11,offline?"Offline   X EQ   R Wave":"MP3   X EQ   R Wave",GREEN,1,292);
+ label(t,18,11,offline?"Offline   SELECT Mix   X EQ":"MP3   SELECT Mix   X EQ",GREEN,0,292);
  label(t,18,47,mpActive?files[currentFile]:fileCount?files[cursor]:"/music/",WHITE,1,387);
  if(mpActive&&visual){
   for(int j=0;j<32;j++){
@@ -104,25 +108,47 @@ static void extraDraw(void){
  backdrop(t,itemCount&&cards[indexOnPage].art?cards[indexOnPage].pixels:NULL);
  rect(b,0,0,320,240,INK);statusBar(t);
  if(panel==LOCAL){musicDraw(t,b);flushUI();return;}
- label(t,16,11,"NewSpotify 3DS   /   1.4.0",GREEN,1,290);
+ label(t,16,11,"NewSpotify 3DS   /   1.5.0",GREEN,1,290);
  label(t,16,46,itemCount?cards[indexOnPage].title:"Spotify",WHITE,1,392);
- if(panel==ARRANGE){
+ if(panel==VOICE){
+  label(t,16,92,english?"English / Vosk":"Italiano / Vosk",GREEN,1,390);
+  label(t,16,135,"Audio su Hostinger solo dopo conferma",WHITE,0,390);
+  label(b,14,20,listening?"Parla ora":"Ricerca vocale",GREEN,1,310);
+  label(b,14,58,"Massimo 5 secondi",GRAY,0,310);
+  if(listening)progressBar(b,14,98,290,(int)((osGetTime()-recordStart)*290/5000)%291);
+  box(b,8,121,304,47,listening?"A   Stop":recording?"A   Invia a Hostinger":"A   Registra",true);
+  box(b,8,175,304,45,"B   Annulla",false);
+ }else if(panel==MIXMENU){
+  label(t,16,93,fileCount?files[cursor]:"/music/",WHITE,1,380);
+  label(t,16,127,mpStatus,GREEN,0,388);
+  label(t,16,163,*resumeName?resumeName:"-",GRAY,0,390);
+  char names[6][48],stamp[16];clockText(stamp,resumeMs);
+  snprintf(names[0],48,"%s",localList?(const char*[]){"","Mix 1","Mix 2","Mix 3"}[localList]:tr("Tutti"));
+  snprintf(names[1],48,"Mix %d  +/-",editList);
+  snprintf(names[2],48,"%s %s",tr("Casuale"),localShuffle?"ON":"OFF");
+  snprintf(names[3],48,"%s",tr((const char*[]){"Ripeti   OFF","Ripeti   brano","Ripeti   tutto"}[localRepeat]));
+  snprintf(names[4],48,"%s %s",tr("Riprendi"),stamp);
+  snprintf(names[5],48,"%s",tr("Indietro"));
+  for(int j=0;j<6;j++)box(b,6+156*(j%2),10+55*(j/2),151,49,names[j],j==focus);
+  label(b,10,188,"L/R   Mix di destinazione",GRAY,0,312);
+ }else if(panel==ARRANGE){
   label(t,16,104,"Home   /   Ordine",GREEN,1,389);
   label(t,16,138,"Sinistra e destra per spostare",GRAY,0,390);
   label(t,16,168,"X   Ripristina",GRAY,0,390);
   for(int j=0;j<6;j++)box(b,8,6+j*33,304,30,shelfNames[order[j]],j==focus);
   label(b,12,212,"B   Indietro",GRAY,0,308);
  }else if(panel==NEWS){
-  label(t,16,92,"Novita   /   1.4.0",GREEN,1,390);
-  label(t,16,130,"B   MP3 offline",WHITE,1,390);
-  label(t,16,164,"MP3   R Wave   /   X EQ",GRAY,0,390);
-  label(b,14,18,"Impostazioni > L   Home",WHITE,1,310);
-  label(b,14,57,"Playlist in ordine o casuali",WHITE,0,310);
-  label(b,14,94,"Tocca il cuore per salvare",GREEN,0,310);
-  label(b,14,131,"Dispositivi   X   Avvia",WHITE,0,310);
+  label(t,16,92,"Novita   /   1.5.0",GREEN,1,390);
+  label(t,16,130,"MP3   SELECT   Mix",WHITE,1,390);
+  label(t,16,164,"R   RGB   /   Y   Colore",GRAY,0,390);
+  label(b,14,18,"Cerca > Mic",WHITE,1,310);
+  label(b,14,57,"Playlist MP3 e ripresa",WHITE,0,310);
+  label(b,14,94,"Copertine a tutto schermo",GREEN,0,310);
+  label(b,14,131,"Impostazioni per categoria",WHITE,0,310);
   box(b,10,181,300,46,"A   Continua",true);
  }else if(panel==MORE_OPTIONS){
-  label(t,16,100,"MP3 / Timer / RGB",GREEN,1,380);
+  char colorInfo[60];snprintf(colorInfo,sizeof colorInfo,"Y  %s     X  Reset",tr(colors[colorPart]));
+  label(t,16,100,colorInfo,GREEN,1,380);
   label(t,16,135,"MP3 chiuso: consuma batteria",WHITE,0,390);
   label(t,16,160,"LRC: invia hash a Hostinger",GRAY,0,390);
   char timer[40];timerLabel(timer);
@@ -133,12 +159,12 @@ static void extraDraw(void){
    box(b,5+157*(j%2),6+36*(j/2),152,32,str,focus==j);
   }
   for(int j=0;j<3;j++){
-   int v=(accents[4]>>(16-8*j))&255;
+   int v=(*colorTarget()>>(16-8*j))&255;
    char num[14];snprintf(num,sizeof num,"%c %d","RGB"[j],v);
    label(b,9,86+39*j,num,focus==j+4?GREEN:WHITE,0,68);
    progressBar(b,72,93+39*j,230,230*v/255);
   }
-  rect(b,8,194,304,10,accents[4]);
+  rect(b,8,194,304,10,*colorTarget());
   label(b,10,212,"B   Indietro",GRAY,0,305);
  }else if(panel==PLAN){
   label(t,16,92,"Coda locale",GREEN,1,385);
@@ -179,15 +205,17 @@ static void extraDraw(void){
  }else{
   bool cfg=panel==CONFIG,edit=panel==MANAGE;
   label(t,16,108,cfg?versionNote:edit?"Playlist":"Scegli un'azione",WHITE,1,390);
-  label(t,16,143,cfg?"Le opzioni sono salvate sulla SD":edit?"Solo playlist personali":"SELECT   Chiudi menu",GRAY,0,391);
+  label(t,16,143,cfg?"Y   Categoria":edit?"Solo playlist personali":"SELECT   Chiudi menu",GRAY,0,391);
   label(t,16,188,message,GREEN,0,390);
-  int pitch=panel==MANAGE?39:33;
-  for(int i=0;i<(cfg?12:edit?8:12);i++){
+  if(cfg)for(int j=0;j<3;j++)box(b,4+j*105,6,102,36,categories[j],category==j);
+  int pitch=cfg?64:panel==MANAGE?39:33;
+  for(int j=0;j<(cfg?4:edit?8:12);j++){
+   int i=cfg?categoryItems[category][j]:j;
    char str[48];snprintf(str,sizeof str,"%s%s",tr(cfg?settings[i]:edit?manage[i]:actions[i]),cfg&&i<6?(options[i]?" ON":" OFF"):"");
    if(cfg&&i==8)snprintf(str,sizeof str,"%s %s",tr("Tema"),(const char*[]){"Mint","Ocean","Iris","Amber","RGB"}[theme]);
    if(cfg&&i==10)snprintf(str,sizeof str,"%s %s",tr("Notte"),autoNight?"AUTO":"OFF");
    if(cfg&&i==9)snprintf(str,sizeof str,"%s %s",tr("Animazioni"),motion?"ON":"OFF");
-   box(b,5+(i%2)*157,9+(i/2)*pitch,152,pitch-4,str,i==focus);
+   box(b,5+(j%2)*157,(cfg?54:9)+(j/2)*pitch,152,pitch-4,str,j==focus);
   }
  }
  if(panel==TOOLS||panel==EQ||panel==CHOOSE||panel==CONFIG||panel==MANAGE)label(b,14,214,panel==CONFIG?"B   Esci       L   Home       R   Extra":"B   Indietro",GRAY,0,305);
@@ -237,6 +265,39 @@ static void playlistAction(int action){
 static void extraInput(u32 k){
  touchPosition p={0};if(k&KEY_TOUCH)hidTouchRead(&p);
  int x=p.px,y=p.py;bool tap=k&KEY_TOUCH;
+ if(panel==VOICE){
+  if((k&(KEY_B|KEY_SELECT))||(tap&&y>=175)){eraseVoice();panel=BASIC;}
+  else if((k&KEY_A)||(tap&&y>=121&&y<168)){
+   if(listening)finishMic();
+   else if(recording){panel=BASIC;submitVoice();}
+   else if(!beginMic()){strcpy(message,"Microfono non disponibile");panel=BASIC;}
+  }
+  return;
+ }
+ if(panel==LOCAL&&(k&KEY_SELECT)){panel=MIXMENU;focus=0;mpStatus[0]=0;return;}
+ if(panel==MIXMENU){
+  if(k&(KEY_B|KEY_SELECT)){panel=LOCAL;focus=0;return;}
+  if(k&KEY_L)editList=editList==1?3:editList-1;
+  else if(k&KEY_R)editList=editList%3+1;
+  else if(k&KEY_UP)focus=(focus+4)%6;
+  else if(k&KEY_DOWN)focus=(focus+2)%6;
+  else if(k&(KEY_LEFT|KEY_RIGHT))focus^=1;
+  else if(tap&&y>=10&&y<175)focus=2*((y-10)/55)+(x>=160);
+  else if(!(k&KEY_A))return;
+  if(!tap&&!(k&KEY_A))return;
+  if(!focus){checkpoint();mpStop();localList=(localList+1)%4;scanMusic();}
+  if(focus==1){toggleMix();if(localList==editList){checkpoint();mpStop();scanMusic();}}
+  if(focus==2)localShuffle=!localShuffle;
+  if(focus==3)localRepeat=(localRepeat+1)%3;
+  if(focus==4){
+   if(resumeLocal()){panel=LOCAL;focus=0;}else strcpy(mpStatus,"Brano non nel mix");
+  }
+  if(focus==5){panel=LOCAL;focus=0;}
+  return;
+ }
+ if(panel==CONFIG&&((k&KEY_Y)||(tap&&y<44))){
+  category=tap?(x/105>2?2:x/105):(category+1)%3;focus=0;return;
+ }
  if(panel==ARRANGE){
   if((k&(KEY_B|KEY_SELECT))||(tap&&y>=208)){panel=CONFIG;focus=0;return;}
   if(k&KEY_UP)focus=(focus+5)%6;
@@ -252,6 +313,8 @@ static void extraInput(u32 k){
  if(panel==CONFIG&&((k&KEY_L)||(tap&&y>=208&&x>=85&&x<195))){panel=ARRANGE;focus=0;return;}
  if(panel==CONFIG&&((k&KEY_R)||(tap&&y>=208&&x>=195))){panel=MORE_OPTIONS;focus=0;return;}
  if(panel==MORE_OPTIONS){
+  if(k&KEY_Y){colorPart=(colorPart+1)%4;return;}
+  if(k&KEY_X){theme=0;accents[4]=0x68dfcc;inks[4]=0x101419;customText=0xf6faf8;customMuted=0xacb8b7;writeOptions();return;}
   if((k&(KEY_B|KEY_L|KEY_SELECT))||(tap&&y>=208)){panel=CONFIG;focus=0;return;}
   if(k&KEY_UP){focus=(focus+6)%7;return;}
   if(k&KEY_DOWN){focus=(focus+1)%7;return;}
@@ -267,26 +330,26 @@ static void extraInput(u32 k){
    else{changeTimer(false);return;}
   }else{
    int shift=16-(focus-4)*8;
-   int v=(accents[4]>>shift)&255;
+   int v=(*colorTarget()>>shift)&255;
    if(tap)v=(x-72)*255/230;
    else if(k&KEY_RIGHT)v+=8;
    else if(k&KEY_LEFT)v-=8;
    else return;
    if(v<0)v=0;
    if(v>255)v=255;
-   accents[4]=(accents[4]&~(255u<<shift))|((unsigned)v<<shift);theme=4;
+   *colorTarget()=(*colorTarget()&~(255u<<shift))|((unsigned)v<<shift);theme=4;
   }
   writeOptions();return;
  }
  if(panel==NEWS){
   if((k&(KEY_A|KEY_B))||(tap&&y>=181)){
-   FILE *f=fopen(SEEN,"wb");if(f){fwrite("1.4.0",1,5,f);fclose(f);}
+   FILE *f=fopen(SEEN,"wb");if(f){fwrite("1.5.0",1,5,f);fclose(f);}
    panel=BASIC;focus=0;
   }
   return;
  }
  if((k&(KEY_B|KEY_SELECT))||(tap&&((panel==LOCAL&&y<35&&x>=224)||(panel==VERSES&&y>=180)||((panel==CONFIG||panel==TOOLS||panel==EQ||panel==MANAGE||panel==CHOOSE)&&y>=208)))){
-  if(panel==LOCAL){if(timerMP3)timerIndex=deadline=0;mpStop();linkedId[0]=0;}
+  if(panel==LOCAL){if(timerMP3)timerIndex=deadline=0;checkpoint();mpStop();linkedId[0]=0;}
   if(panel==UPDATE_CIA)discardUpdate();
   panel=panel==EQ&&fromMusic?LOCAL:panel==CONFIG||panel==MANAGE||panel==EQ?TOOLS:BASIC;focus=0;return;
  }
@@ -363,12 +426,12 @@ static void extraInput(u32 k){
   }
   return;
  }
- int count=panel==CONFIG?12:panel==MANAGE?8:12,pitch=panel==MANAGE?39:33;
+ int count=panel==CONFIG?4:panel==MANAGE?8:12,pitch=panel==CONFIG?64:panel==MANAGE?39:33,top=panel==CONFIG?54:9;
  if(k&KEY_UP)focus=(focus+count-2)%count;
  else if(k&KEY_DOWN)focus=(focus+2)%count;
  else if(k&KEY_LEFT)focus=(focus+count-1)%count;
  else if(k&KEY_RIGHT)focus=(focus+1)%count;
- else if(tap&&y>=9&&y<9+pitch*count/2)focus=2*((y-9)/pitch)+(x>=160);
+ else if(tap&&y>=top&&y<top+pitch*count/2)focus=2*((y-top)/pitch)+(x>=160);
  else if(!(k&KEY_A))return;
  if(!(k&KEY_A)&&!tap)return;
  if(panel==MANAGE){
@@ -383,12 +446,13 @@ static void extraInput(u32 k){
   return;
  }
  if(panel==CONFIG){
-  if(focus==11)panel=NEWS;
-  else if(focus==10){autoNight=!autoNight;writeOptions();}
-  else if(focus==8){theme=(theme+1)%5;writeOptions();}
-  else if(focus==9){motion=!motion;writeOptions();}
-  else if(focus<6){options[focus]^=1;writeOptions();}
-  else{waitUI("Controllo versione...");checkRelease(message);if(focus==7&&newer&&prepareUpdate())panel=UPDATE_CIA;}
+  int item=categoryItems[category][focus];
+  if(item==11)panel=NEWS;
+  else if(item==10){autoNight=!autoNight;writeOptions();}
+  else if(item==8){theme=(theme+1)%5;writeOptions();}
+  else if(item==9){motion=!motion;writeOptions();}
+  else if(item<6){options[item]^=1;writeOptions();}
+  else{waitUI("Controllo versione...");checkRelease(message);if(item==7&&newer&&prepareUpdate())panel=UPDATE_CIA;}
   return;
  }
  int id=focus;focus=0;

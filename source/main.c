@@ -78,6 +78,7 @@ static void rect(u8 *p,int x,int y,int w,int h,u32 rgb){
 static bool lowPower(void){return options[5];}
 #include "online.h"
 #include "update.h"
+#include "voice.h"
 #include "extras.h"
 int main(void){
  gfxInitDefault();
@@ -89,10 +90,15 @@ int main(void){
   if(keys&KEY_START){gfxExit();return 0;}
   if((keys|hidKeysHeld())&KEY_B){offline=true;break;}
   if(keys&(KEY_A|KEY_TOUCH))break;
-  if(i<2){
+  if(i<2||i%2==0){
    memcpy(gfxGetFramebuffer(GFX_TOP,GFX_LEFT,NULL,NULL),screens+3*720*720,400*720);
    memset(gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,NULL,NULL),0,320*720);
-   label(gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,NULL,NULL),72,109,"B   MP3 offline",GREEN,1,314);
+   u8 *bottom=gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,NULL,NULL);
+   for(int j=0;j<21;j++){
+    int h=3+(int)(19*(1+sin(j*0.68-i*0.18))*(1-fabs(j-10)/13.0));
+    rect(bottom,77+8*j,85-h/2,5,h,GREEN);
+   }
+   label(bottom,95,134,"B   MP3 offline",GREEN,1,314);
    gfxFlushBuffers();
    gfxSwapBuffers();
   }
@@ -172,13 +178,14 @@ int main(void){
     offline=true;panel=LOCAL;scanMusic();k=0;frame=0;
    }
    if(panel!=BASIC){
+    if(panel==VOICE&&listening&&osGetTime()-recordStart>=5000){finishMic();k&=KEY_B;frame=0;}
     if(k)extraInput(k);
     if(offline&&panel==BASIC){
      offline=false;
      if(bootSkipped)strcpy(statusLine,"A   Connetti");
     }
     if(restartRequired)break;
-    if(panel==LOCAL||panel==EQ)mpPump();
+    if(panel==LOCAL||panel==EQ||panel==MIXMENU)mpPump();
     if(panel==VERSES){
      if(!k&&options[3])autoSync();
      if(unlocked)syncedText();
@@ -188,7 +195,12 @@ int main(void){
     if(unlocked&&view==PROFILE&&(k&KEY_TOUCH)){
      touchPosition p;hidTouchRead(&p);menuTap=p.px>=177&&p.py>=40&&p.py<72;
     }
-    if(unlocked&&!confirmLogout&&!recalling&&((k&KEY_SELECT)||menuTap)){panel=TOOLS;focus=0;showLink=false;}
+    bool micTap=false;
+    if(unlocked&&searchView(view)&&!recalling&&(k&KEY_TOUCH)){
+     touchPosition p;hidTouchRead(&p);micTap=p.py>=163&&p.py<195&&p.px>=171&&p.px<229;
+    }
+    if(micTap){panel=VOICE;showLink=false;}
+    else if(unlocked&&!confirmLogout&&!recalling&&((k&KEY_SELECT)||menuTap)){panel=TOOLS;focus=0;showLink=false;}
     else if(bootSkipped&&!unlocked&&(k&(KEY_A|KEY_X|KEY_Y|KEY_TOUCH))){
      bootSkipped=false;
      if(options[2])checkRelease(message);
@@ -221,13 +233,14 @@ int main(void){
   if(!demo){onlineDraw();continue;}
   if(R_FAILED(error)){
    consoleInit(GFX_TOP,NULL);
-   printf("NewSpotify3DS 1.4.0\nAudio DSP non disponibile: %08lX\nSTART: esci\n",(unsigned long)error);
+   printf("NewSpotify3DS 1.5.0\nAudio DSP non disponibile: %08lX\nSTART: esci\n",(unsigned long)error);
    while(aptMainLoop()){hidScanInput();if(hidKeysDown()&KEY_START)break;gspWaitForVBlank();}
    break;
   }
   if(k||frame++%(lowPower()?12:4)==0)draw();
   gspWaitForVBlank();
  }
+ eraseVoice();checkpoint();
  if(heldAwake)aptSetSleepAllowed(true);
  discardUpdate();mpStop();
  if(samples)linearFree(samples);

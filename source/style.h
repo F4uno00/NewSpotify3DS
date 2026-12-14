@@ -10,9 +10,12 @@ static char versionNote[45]="Non verificato";
 static void prefsLoad(void){
  FILE *f=fopen(CFG,"rb");
  if(f){
-  u8 data[25];size_t n=fread(data,1,25,f);fclose(f);
+  u8 data[37];size_t n=fread(data,1,37,f);fclose(f);
   for(unsigned i=0;i<6&&i<n;i++)options[i]=!!data[i];
-  if(n==25){unsigned mask=0;for(int i=19;i<25;i++)if(data[i]<6)mask|=1u<<data[i];if(mask==63)memcpy(order,data+19,6);}
+  if(n==37){
+   memcpy(&inks[4],data+25,4);memcpy(&customText,data+29,4);memcpy(&customMuted,data+33,4);
+  }
+  if(n>=25){unsigned mask=0;for(int i=19;i<25;i++)if(data[i]<6)mask|=1u<<data[i];if(mask==63)memcpy(order,data+19,6);}
   if(n>=19&&data[18]<6)savedShelf=data[18];
   if(n>=18){notifications=!!data[12];keepAwake=!!data[13];fetchLrc=!!data[14];accents[4]=(data[15]<<16)|(data[16]<<8)|data[17];}
   if(n>=12)autoNight=!!data[11];
@@ -32,6 +35,7 @@ static void writeOptions(void){
  bool ok=fwrite(options,1,6,f)==6&&fwrite(bands,1,3,f)==3&&fputc(theme,f)!=EOF&&fputc(motion,f)!=EOF&&fputc(autoNight,f)!=EOF;
  u8 ext[]={notifications,keepAwake,fetchLrc,accents[4]>>16,accents[4]>>8,accents[4],savedShelf};
  ok=ok&&fwrite(ext,1,sizeof ext,f)==sizeof ext&&fwrite(order,1,6,f)==6;
+ ok=ok&&fwrite(&inks[4],4,1,f)==1&&fwrite(&customText,4,1,f)==1&&fwrite(&customMuted,4,1,f)==1;
  if(fclose(f)||!ok)strcpy(versionNote,"Errore salvataggio SD");
 }
 static void checkRelease(char *notice){
@@ -39,10 +43,10 @@ static void checkRelease(char *notice){
  long response=postPair(BASE "version","");
  int major,minor,patch;
  if(response==200&&sscanf(reply,"%3d.%3d.%3d",&major,&minor,&patch)==3){
-  if(major>1||(major==1&&(minor>4||(minor==4&&patch>0)))){
+  if(major>1||(major==1&&(minor>5||(minor==5&&patch>0)))){
    newer=true;snprintf(versionNote,sizeof versionNote,tr("Nuova versione: %.12s su GitHub"),reply);
    strcpy(notice,versionNote);
-  }else strcpy(versionNote,"1.4.0 aggiornata");
+  }else strcpy(versionNote,"1.5.0 aggiornata");
  }else strcpy(versionNote,"Verifica non disponibile");
  memset(reply,0,sizeof reply);
 }

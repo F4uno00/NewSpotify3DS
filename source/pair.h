@@ -33,7 +33,7 @@ static size_t collect(char *s,size_t size,size_t count,void *user){
  received+=len; reply[received]=0;
  return len;
 }
-static long postPair(const char *url,const char *body){
+static long postBytes(const char *url,const char *body,size_t length){
  strcpy(statusLine,"Wi-Fi non disponibile");
  mkdir("sdmc:/3ds",0777);
  mkdir("sdmc:/3ds/NewSpotify3DS",0777);
@@ -55,6 +55,7 @@ static long postPair(const char *url,const char *body){
     curl_easy_setopt(c,CURLOPT_XFERINFOFUNCTION,downloadProgress);
    }
    curl_easy_setopt(c,CURLOPT_URL,url);
+   curl_easy_setopt(c,CURLOPT_POSTFIELDSIZE,(long)length);
    curl_easy_setopt(c,CURLOPT_POSTFIELDS,body);
    curl_easy_setopt(c,CURLOPT_CAINFO,TRUST);
    curl_easy_setopt(c,CURLOPT_SSL_VERIFYPEER,1L);
@@ -72,6 +73,7 @@ static long postPair(const char *url,const char *body){
  socExit();free(pool);
  return code;
 }
+static long postPair(const char *url,const char *body){return postBytes(url,body,strlen(body));}
 static void disconnectPair(void){memset(ticket,0,sizeof ticket);}
 static void startPair(void){
  disconnectPair();

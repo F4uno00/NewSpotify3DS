@@ -91,6 +91,7 @@ AccessControlInfo:
     - fs:USER
     - gsp::Gpu
     - hid:USER
+    - mic:u
     - ptm:u
     - ndm:u
     - ac:u
@@ -100,7 +101,7 @@ AccessControlInfo:
     - am:u
 SystemControlInfo:
   StackSize: 0x40000
-  RemasterVersion: 19
+  RemasterVersion: 20
   SaveDataSize: 128KB
   Dependency:
     ac: 0x0004013000002402L

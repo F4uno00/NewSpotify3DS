@@ -142,7 +142,7 @@ int main(void){
  strcpy(term,"test");
  for(int i=0;i<4;i++){assert(loadView(filters[i],0));assert(filter==i);onlineDraw();}
  assert(loadView(ARTISTS,0));strcpy(cards[0].id,"abc");activate();assert(view==ARTIST);
- strcpy(cards[0].id,"def");activate();assert(view==ALBUM);
+ strcpy(cards[0].id,"def");activate();assert(view==ALBUM);onlineInput(KEY_X);assert(fullPlayer);onlineDraw();onlineInput(KEY_B);assert(!fullPlayer&&view==ALBUM);
  backView();assert(view==ARTIST);backView();assert(view==ARTISTS);
  assert(loadView(QUEUE,0));onlineDraw();assert(activeTab()==NOW);
  assert(loadView(DEVICES,0));onlineDraw();assert(activeTab()==NOW);

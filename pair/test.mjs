@@ -17,6 +17,8 @@ await once(app,'listening');
 try{
  const base='http://127.0.0.1:'+app.address().port+'/pair/';
  const post=(path,body='')=>fetch(base+path,{method:'POST',body,redirect:'manual',headers:{Origin:'https://srv1397421.hstgr.cloud'}});
+ assert.equal((await post('voice','short')).status,400);
+ assert.equal((await post('voice',Buffer.alloc(8300))).status,401);
  assert.equal((await post('lyrics','../invalid')).status,400);
  assert.equal((await post('start')).status,503);
  id='a'.repeat(32);

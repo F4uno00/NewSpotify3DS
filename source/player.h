@@ -10,11 +10,12 @@ static unsigned theme;
 static bool motion=true,night,autoNight=true;
 static bool notifications=true,keepAwake,fetchLrc;
 static u32 accents[]={0x37ed92,0x65ceff,0xe3aaff,0xffbb69,0x68dfcc};
-static const u32 inks[]={0x0e1416,0x071728,0x1e1126,0x241811,0x101419};
+static u32 inks[]={0x0e1416,0x071728,0x1e1126,0x241811,0x101419};
 #define GREEN (night?0x84b6a4:theme==4&&((accents[4]>>16)+((accents[4]>>8)&255)+(accents[4]&255)<190)?0x92acac:accents[theme])
 #define INK (night?0x050609:inks[theme])
-#define WHITE (night?0xc1bcb2:0xf6faf8)
-#define GRAY 0xacb8b7
+static u32 customText=0xf6faf8,customMuted=0xacb8b7;
+#define WHITE (night?0xc1bcb2:theme==4?customText:0xf6faf8)
+#define GRAY (theme==4?customMuted:0xacb8b7)
 static void clippedLabel(u8 *p,int x,int y,const char *s,u32 c,int big,int end,int left){
 
  if(y<0||y>220)return;

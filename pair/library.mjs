@@ -241,7 +241,11 @@ export function library(dir,request){
    return Buffer.concat([Buffer.from([83,feed?54:53,parts.length,+more]),...parts,extra]);
   }finally{busy.delete(k)}
  }
- return {issue,expire,run};
+ function validSession(k){
+  if(!/^[A-Za-z0-9_-]{43}$/.test(k))return false;
+  try{return !!load(k).access}catch{return false}
+ }
+ return {issue,expire,run,validSession};
 }
 // Bounded RAM-only cache of resized public Spotify CDN images.
 const covers=new Map();

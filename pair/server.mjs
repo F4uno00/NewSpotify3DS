@@ -1,5 +1,21 @@
 import {library} from './library.mjs';
 import http from 'node:http';
+import {spawn} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+let recognizing=false;
+function recognize(pcm,lang){
+ return new Promise(resolve=>{
+  const child=spawn('/usr/bin/python3',['-I',fileURLToPath(new URL('./voice.py',import.meta.url)),lang],
+    {stdio:['pipe','pipe','ignore'],timeout:12000,env:{OPENBLAS_NUM_THREADS:'1',LANG:'C.UTF-8'}});
+  let text='';
+  child.stdout.setEncoding('utf8');
+  child.stdout.on('data',s=>{if(text.length<256)text+=s});
+  child.stdin.on('error',()=>{});
+  child.on('error',()=>resolve(null));
+  child.on('close',code=>resolve(code===0?text.trim().replace(/[\r\n]/g,' ').slice(0,48):null));
+  child.stdin.end(pcm);
+ });
+}
 import {randomBytes,randomInt,createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 const base='https://srv1397421.hstgr.cloud/pair/', redirect_uri=base+'callback';
@@ -30,8 +46,24 @@ export function server(client=configured,request=fetch,dir='/var/lib/newspotify3
   const u=new URL(req.url,base), path=u.pathname, post=req.method==='POST';
   const client_id=client(),ready=/^[A-Za-z0-9]{32}$/.test(client_id);
   if(!post&&path==='/pair/')return reply(200,page('Collega il tuo 3DS',ready?
-   '<p>Inserisci il codice mostrato dalla tua console. Autorizza solo un dispositivo che hai davanti.</p><form action="/pair/login" method="post"><input aria-label="Codice della console" name="pin" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" required placeholder="00000000" autocomplete="off"><button>Continua con Spotify</button></form><small>Progetto indipendente. La 1.4.0 legge profilo, ascolti recenti, libreria e playlist. Consente di creare e modificare playlist e preferiti e controllare Spotify Connect e la coda. I token restano cifrati sul server fino alla disconnessione o alla scadenza. La chiave sulla SD permette di usare la sessione. Associa solo la tua console. Nessuna password viene richiesta qui.</small>':
+   '<p>Inserisci il codice mostrato dalla tua console. Autorizza solo un dispositivo che hai davanti.</p><form action="/pair/login" method="post"><input aria-label="Codice della console" name="pin" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" required placeholder="00000000" autocomplete="off"><button>Continua con Spotify</button></form><small>Progetto indipendente. La 1.5.0 legge profilo, ascolti recenti, libreria e playlist. Consente di creare e modificare playlist e preferiti e controllare Spotify Connect e la coda. I token restano cifrati sul server fino alla disconnessione o alla scadenza. La chiave sulla SD permette di usare la sessione. Associa solo la tua console. Nessuna password viene richiesta qui.</small>':
    '<p>Configurazione Spotify in attesa del Client ID. Riprova dopo l’attivazione sul server.</p>'));
+  if(post&&path==='/pair/voice'){
+   const size=Number(req.headers['content-length']);
+   if(!Number.isInteger(size)||size<8236||size>196652||size%2)return reply(400,'size');
+   if(recognizing)return reply(429,'busy');
+   const parts=[];let bytes=0;
+   try{for await(const data of req){bytes+=data.length;if(bytes>size)return reply(413,'limit');parts.push(data)}}
+   catch{return res.destroy()}
+   const buf=Buffer.concat(parts);
+   if(bytes!==size||!lib.validSession(buf.subarray(0,43).toString()))return reply(401,'session');
+   if(recognizing)return reply(429,'busy');
+   recognizing=true;
+   try{
+    const text=await recognize(buf.subarray(44),buf[43]===1?'en':'it');
+    return text===null?reply(503,'unavailable'):text?reply(200,text):reply(422,'empty');
+   }finally{buf.fill(0);recognizing=false}
+  }
   let body='';
   if(post)for await(const chunk of req){body+=chunk;if(body.length>256)return reply(413,'limit')}
   if(post&&path==='/pair/lyrics'){

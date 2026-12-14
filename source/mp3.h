@@ -26,9 +26,69 @@ static void measureAudio(const s16 *pcmData,unsigned frames,unsigned channels,un
  }
 }
 static int byName(const void *a,const void *b){return strcasecmp(a,b);}
+static int localList,editList=1,localRepeat;
+static bool localShuffle;
+static char resumeName[256];
+static u32 resumeMs,lastSaved;
+static const char *listPath[]={"",MUSIC "Mix1.m3u",MUSIC "Mix2.m3u",MUSIC "Mix3.m3u"};
+static void checkpoint(void){
+ if(!mpActive||currentFile<0)return;
+ strcpy(resumeName,files[currentFile]);lastSaved=resumeMs=mpTime;
+ FILE *f=fopen(MUSIC ".resume","wb");
+ if(f){
+  fwrite(resumeName,1,256,f);fwrite(&resumeMs,sizeof resumeMs,1,f);fclose(f);
+ }else strcpy(mpStatus,"SD non scrivibile");
+}
+static int readMix(int which,char names[][256]){
+ FILE *f=fopen(listPath[which],"rb");if(!f)return 0;
+ int n=0;char line[512];
+ while(n<MAXFILES&&fgets(line,sizeof line,f)){
+  line[strcspn(line,"\r\n")]=0;
+  size_t len=strlen(line);
+  if(len>4&&len<256&&!strpbrk(line,"/:\\")&&!strcasecmp(line+len-4,".mp3"))strcpy(names[n++],line);
+ }
+ fclose(f);return n;
+}
+static void toggleMix(void){
+ static char names[MAXFILES][256];
+ if(!fileCount)return;
+ int n=readMix(editList,names),i=0;
+ while(i<n&&strcasecmp(names[i],files[cursor]))i++;
+ bool add=i==n;
+ if(add&&n==MAXFILES){strcpy(mpStatus,"Mix pieno");return;}
+ if(add)strcpy(names[n++],files[cursor]);
+ else{n--;memmove(names+i,names+i+1,(n-i)*256);}
+ FILE *f=fopen(listPath[editList],"wb");
+ if(!f){strcpy(mpStatus,"SD non scrivibile");return;}
+ bool ok=true;
+ for(i=0;i<n;i++)if(fprintf(f,"%s\n",names[i])<0)ok=false;
+ if(fclose(f)||!ok)strcpy(mpStatus,"SD non scrivibile");
+ else strcpy(mpStatus,add?"Aggiunto al mix":"Tolto dal mix");
+}
+static int nextLocal(int id){
+ if(localRepeat==1)return id;
+ if(localShuffle&&fileCount>1)return (id+1+rand()%(fileCount-1))%fileCount;
+ if(id+1<fileCount)return id+1;
+ return localRepeat==2?0:-1;
+}
 static void scanMusic(void){
  fileCount=cursor=0;mpStatus[0]=0;
  mkdir(MUSIC,0777);
+ if(localList){
+  static char names[MAXFILES][256];
+  int n=readMix(localList,names);
+  for(int j=0;j<n;j++){
+   char path[300];snprintf(path,sizeof path,MUSIC "%s",names[j]);
+   struct stat st;if(!stat(path,&st)&&S_ISREG(st.st_mode))strcpy(files[fileCount++],names[j]);
+  }
+  if(!fileCount)strcpy(mpStatus,"Mix vuoto");
+  return;
+ }
+ FILE *bookmark=fopen(MUSIC ".resume","rb");
+ if(bookmark){
+  if(fread(resumeName,1,256,bookmark)!=256||fread(&resumeMs,sizeof resumeMs,1,bookmark)!=1)resumeMs=0;
+  resumeName[255]=0;fclose(bookmark);
+ }
  DIR *dir=opendir(MUSIC);
  if(!dir){strcpy(mpStatus,"SD: impossibile aprire /music");return;}
  struct dirent *entry;
@@ -38,6 +98,7 @@ static void scanMusic(void){
   if(len>4&&len<256&&name[0]!='.'&&!strcasecmp(name+len-4,".mp3"))strcpy(files[fileCount++],name);
  }
  closedir(dir);qsort(files,fileCount,sizeof files[0],byName);
+ for(int i=0;i<fileCount;i++)if(!strcmp(files[i],resumeName))cursor=i;
  if(!fileCount)strcpy(mpStatus,"Copia i file MP3 in /music sulla SD");
 }
 static void mpStop(void){
@@ -68,7 +129,7 @@ static void localLyrics(const char *audioPath,const char *path){
  if(!lineCount||rename(tmp,path))remove(tmp);
 }
 #endif
-static void mpPlay(int id){
+static void playFrom(int id,u32 start){
  if(!fileCount)return;
  mpStop();
  id=(id+fileCount)%fileCount;
@@ -90,12 +151,24 @@ static void mpPlay(int id){
  if(!offline&&fetchLrc&&options[1]&&!lineCount)localLyrics(path,words);
 #endif
  resetEQ();decoded=producer=0;currentFile=id;mpActive=true;mpStatus[0]=0;
+ if(start&&start<86400000&&(!mpLength||start<mpLength)){
+  unsigned long long sample=(unsigned long long)start*decoder.sampleRate/1000;
+  if(drmp3_seek_to_pcm_frame(&decoder,sample)){decoded=sample;mpTime=start;}
+  else drmp3_seek_to_pcm_frame(&decoder,0);
+ }
+ lastSaved=mpTime;
+}
+static void mpPlay(int id){playFrom(id,0);}
+static bool resumeLocal(void){
+ for(int i=0;i<fileCount;i++)if(!strcmp(files[i],resumeName)){playFrom(i,resumeMs);return mpActive;}
+ return false;
 }
 static void mpPump(void){
  if(!mpActive||mpPaused)return;
  for(int j=0;j<RING;j++)if(buffers[j].status==NDSP_WBUF_PLAYING){
   unsigned long long pos=firstSample[j]+ndspChnGetSamplePos(1);
   mpTime=pos*1000/decoder.sampleRate;
+  if(mpTime>lastSaved+30000)checkpoint();
   for(int i=0;i<32;i++)levels[i]=(3*levels[i]+peaks[j][i])/4;
  }
  for(int j=0;j<RING&&!mpEnd;j++){
@@ -113,11 +186,12 @@ static void mpPump(void){
  }
  if(mpEnd){
   for(int i=0;i<RING;i++)if(buffers[i].status==NDSP_WBUF_PLAYING||buffers[i].status==NDSP_WBUF_QUEUED)return;
-  if(decoded&&currentFile+1<fileCount)mpPlay(currentFile+1);
-  else mpStop();
+  int next=nextLocal(currentFile);
+  if(decoded&&next>=0)mpPlay(next);
+  else{mpTime=0;checkpoint();mpStop();}
  }
 }
 static void mpToggle(void){
  if(!mpActive||cursor!=currentFile){mpPlay(cursor);return;}
- mpPaused=!mpPaused;ndspChnSetPaused(1,mpPaused);
+ mpPaused=!mpPaused;ndspChnSetPaused(1,mpPaused);if(mpPaused)checkpoint();
 }

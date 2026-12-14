@@ -76,6 +76,14 @@ static int drafts;
 #define PERSONAL "sdmc:/3ds/NewSpotify3DS/personal.bin"
 static struct {Draft pins[3];char recent[5][64];} personal;
 static char miniTitle[49],lastId[23];
+static u8 miniCover[32*32*3];
+static bool miniArt;
+static void rememberCover(const Card *card){
+ miniArt=card&&card->art;
+ if(!miniArt)return;
+ for(int y=0;y<32;y++)for(int x=0;x<32;x++)
+  memcpy(miniCover+3*(y*32+x),card->pixels+3*((y*112/32)*112+x*112/32),3);
+}
 static unsigned long long toastUntil;
 static void trackChange(const char *id){
  if(*id&&*lastId&&strncmp(lastId,id,22))toastUntil=osGetTime()+4200;
@@ -132,7 +140,7 @@ static void pinSelected(void){
 }
 static void forget(void){
  remove(PERSONAL);memset(&personal,0,sizeof personal);
- lastId[0]=0;toastUntil=0;miniTitle[0]=0;recalling=running=false;durationMs=elapsedMs=syncAt=0;volume=255;
+ miniArt=false;memset(miniCover,0,sizeof miniCover);lastId[0]=0;toastUntil=0;miniTitle[0]=0;recalling=running=false;durationMs=elapsedMs=syncAt=0;volume=255;
  memset(cache,0,sizeof cache);memset(draft,0,sizeof draft);drafts=0;
 
  memset(albumArt,0,sizeof albumArt);hasAlbumArt=false;
@@ -205,7 +213,7 @@ static bool loadView(int v,int off){
  if(v==PLAYLISTS||v==ALBUMS)homePage=off;
  if(v==ALBUM&&hasAlbumArt)for(unsigned j=0;j<n;j++){cards[j].art=1;memcpy(cards[j].pixels,albumArt,sizeof albumArt);}
  if(v==NOW){
-  if(n)trackChange(cards[0].id);
+  rememberCover(n?cards:NULL);if(n)trackChange(cards[0].id);
   strcpy(miniTitle,n?cards[0].title:"");
   const u8 *info=(const u8*)reply+4+n*sizeof(Card);
   memcpy(&elapsedMs,info,4);memcpy(&durationMs,info+4,4);
@@ -259,13 +267,14 @@ static void autoSync(void){
    unsigned n=(unsigned char)reply[2];
    if(n<=3&&received==16+n*sizeof(Card)){
     const u8 *info=(const u8*)reply+received-12;
+    rememberCover(n?(const Card*)(reply+4):NULL);
     if(n){trackChange(reply+4);memcpy(miniTitle,reply+27,48);}else miniTitle[0]=0;
     miniTitle[48]=0;memcpy(&elapsedMs,info,4);memcpy(&durationMs,info+4,4);
     sampleAt=osGetTime();running=info[8];volume=info[9];
     if(running&&durationMs>elapsedMs&&!lowPower()&&durationMs-elapsedMs<30000)
      syncAt=sampleAt+durationMs-elapsedMs+1200;
    }
-  }else if(unlocked){miniTitle[0]=0;running=false;durationMs=0;}
+  }else if(unlocked){miniArt=false;miniTitle[0]=0;running=false;durationMs=0;}
   if(unlocked)strcpy(message,old);
  }
  quiet=false;
@@ -463,6 +472,7 @@ static void onlineInput(u32 k){
  if(k&KEY_ZL)remoteControl("previous","");
  else if(k&KEY_ZR)remoteControl("next","");
 
+ else if((k&KEY_X)&&view==ALBUM&&itemCount){fullPlayer=!fullPlayer;showLink=false;}
  else if((k&KEY_X)&&view==DEVICES&&itemCount){
   cards[indexOnPage].modules[96]=0;
   if(*cards[indexOnPage].modules)remoteControl("resumeon",(char*)cards[indexOnPage].modules);
@@ -553,7 +563,7 @@ static void onlineDraw(void){
   if(newer)label(t,12,215,versionNote,GREEN,0,390);
 #endif
   label(b,16,49,statusLine,WHITE,0,316);
-  label(b,16,82,token[0]?"Passaggio alla versione 1.4.0":"1   Scansiona il QR e inserisci il codice",GRAY,0,315);
+  label(b,16,82,token[0]?"Passaggio alla versione 1.5.0":"1   Scansiona il QR e inserisci il codice",GRAY,0,315);
   label(b,16,105,token[0]?"X   Autorizza i nuovi permessi":"2   Autorizza sul telefono, poi premi Y",GRAY,0,315);
   box(b,10,140,156,43,ticket[0]?"Y   Ho autorizzato":"A   Connetti",true);
   box(b,170,140,140,43,"B   MP3 offline",false);
@@ -564,20 +574,18 @@ static void onlineDraw(void){
  backdrop(t,itemCount&&c->art?c->pixels:NULL);
  for(int i=0;i<4;i++){int h=(int[]){5,10,7,4}[i];rect(t,16+5*i,22-h,3,2*h,GREEN);}
  label(t,43,12,"Spotify",GREEN,1,132);
- label(t,127,14,"1.4.0",GRAY,0,207);statusBar(t);
+ label(t,127,14,"1.5.0",GRAY,0,207);statusBar(t);
  if(showLink&&itemCount&&c->qr){
   rect(t,104,35,192,192,WHITE);
   for(int j=0;j<41;j++)for(int i=0;i<41;i++)if(c->modules[j*41+i])rect(t,118+i*4,49+j*4,4,4,0);
- }else if(fullPlayer&&view==NOW&&itemCount){
-  for(int y=0;y<180;y++)for(int x=0;x<180;x++){
-   const u8 *rgb=c->pixels+3*((y*112/180)*112+x*112/180);
-   rect(t,13+x,41+y,1,1,(rgb[0]<<16)|(rgb[1]<<8)|rgb[2]);
-  }
-  label(t,206,57,running?"In ascolto":"Pausa",GREEN,0,395);
-  movingTitle(t,206,87,c->title,396);rawLabel(t,206,116,c->artist,GRAY,0,396);
-  progressBar(t,207,158,174,durationMs?(int)((unsigned long long)progress()*174/durationMs):0);
-  char stamp[16];clockText(stamp,progress());label(t,206,173,stamp,WHITE,0,380);
-  label(t,206,201,*message?message:"B   Indietro",GRAY,0,395);
+ }else if(fullPlayer&&(view==NOW||view==ALBUM)&&itemCount){
+  if(c->art){
+   for(int x=0;x<240;x++)for(int y=0;y<240;y++){
+    const u8 *src=c->pixels+3*((y*112/240)*112+x*112/240);
+    rect(t,x+80,y,1,1,(src[0]<<16)|(src[1]<<8)|src[2]);
+   }
+  }else label(t,100,100,"Spotify",GREEN,1,385);
+  label(t,5,209,"B   Esci",GRAY,0,78);
  }else{
   int lift=0;
   if(!lowPower()&&motion&&itemCount&&c->art){
@@ -596,7 +604,7 @@ static void onlineDraw(void){
   else label(t,164,86,view==NOW?"Nessun player attivo":view==FIND?"Y   Cerca un brano":"Nessun risultato",WHITE,1,394);
   if(itemCount)rawLabel(t,164,116,c->artist,GRAY,0,394);
   label(t,164,151,view==ALBUM?details:view==DEVICES?"A Trasferisci   X Avvia":view==NOW?"Su/Giu volume   /   Tempo: zoom":"X   Apri su Spotify con QR",GRAY,0,394);
-  label(t,18,185,*message?message:shelf(view)?"Su/Giu   Scorri      Sin/Des   Categoria":volatileLogin?"Sessione non salvata sulla SD":"L/R  Menu     ZL/ZR  Brano     SELECT  Menu",GREEN,0,397);
+  label(t,18,185,*message?message:view==ALBUM?"X   Zoom    /    B   Back":shelf(view)?"Su/Giu   Scorri      Sin/Des   Categoria":volatileLogin?"Sessione non salvata sulla SD":"L/R  Menu     ZL/ZR  Brano     SELECT  Menu",GREEN,0,397);
   if(view==PROFILE){
    char stats[60];int pins=0,queries=0;
    while(pins<3&&personal.pins[pins].id[0])pins++;
@@ -605,7 +613,7 @@ static void onlineDraw(void){
    label(t,18,210,stats,GRAY,0,396);
   }else label(t,18,210,"Audio sul dispositivo Spotify attivo",GRAY,0,396);
  }
- if(notifications&&toastUntil>osGetTime()&&!showLink){
+ if(notifications&&toastUntil>osGetTime()&&!showLink&&!fullPlayer){
   rect(t,7,5,285,30,INK);rect(t,9,7,4,26,GREEN);
   rawLabel(t,20,10,miniTitle,GREEN,1,288);
  }
@@ -627,7 +635,10 @@ static void onlineDraw(void){
   for(int i=0;i<itemCount;i++){
    bool list=shelf(view);
    int y=list?62+i*46:grid?62+i*33:36+i*41,h=list?44:grid?31:38;
-   rect(b,6,y,308,h,i==indexOnPage?0x19312e:INK);
+   if(list){
+    box(b,5,y,308,h,"",false);
+    if(i==indexOnPage)rect(b,11,y+2,294,h-4,0x16352d);
+   }else rect(b,6,y,308,h,i==indexOnPage?0x19312e:INK);
    if(i!=indexOnPage)rect(b,12,y+h-1,296,1,0x263533);
    if(i==indexOnPage)rect(b,4,y+3,3,h-6,GREEN);
    if(cards[i].art){
@@ -656,12 +667,18 @@ static void onlineDraw(void){
  if(view!=NOW&&!shelf(view)){
   box(b,6,163,78,32,offsetPage?"< Prec.":"-",false);
   char middle[32];snprintf(middle,sizeof middle,"%s  %d",tr(view==TRACKS||view==ALBUM||view==QUEUE||view==ARTIST?"Indietro":searchView(view)?"Cerca":"Aggiorna"),offsetPage/3+1);
-  box(b,91,163,137,32,middle,false);
+  if(searchView(view)){
+   box(b,90,163,79,32,"Cerca",false);box(b,171,163,58,32,"Mic",true);
+  }else box(b,91,163,137,32,middle,false);
   box(b,235,163,79,32,more?"Succ. >":"-",false);
  }
  rect(b,3,200,314,39,0x1b292b);
  box(b,4,202,36,32,"|<",false);
- rawLabel(b,45,208,*miniTitle?miniTitle:"Spotify Connect",WHITE,0,216);
+ if(miniArt)for(int y=0;y<32;y++)for(int x=0;x<32;x++){
+  const u8 *src=miniCover+3*(y*32+x);
+  rect(b,43+x,202+y,1,1,(src[0]<<16)|(src[1]<<8)|src[2]);
+ }
+ rawLabel(b,miniArt?80:45,208,*miniTitle?miniTitle:"Spotify Connect",WHITE,0,216);
  box(b,218,202,58,32,running?"Pausa":"Play",true);
  box(b,279,202,37,32,">|",false);
  int fill=durationMs?(int)((unsigned long long)progress()*306/durationMs):0;

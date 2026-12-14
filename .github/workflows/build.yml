@@ -27,9 +27,9 @@ jobs:
       - name: Package CIA
         run: |
           command -v makerom
-          makerom -f cia -o NewSpotify3DS.cia -elf NewSpotify3DS.elf -rsf packaging/app.rsf -target t -ver 1088 -exefslogo -icon packaging/icon.icn -banner packaging/banner.bnr
+          makerom -f cia -o NewSpotify3DS.cia -elf NewSpotify3DS.elf -rsf packaging/app.rsf -target t -ver 1104 -exefslogo -icon packaging/icon.icn -banner packaging/banner.bnr
           test -s NewSpotify3DS.cia
-          # Check the TMD title ID and encoded 1.4.0 version (1 << 10 | 4 << 4).
+          # Check the TMD title ID and encoded 1.5.0 version (1 << 10 | 5 << 4).
           python3 - <<'PY'
           from pathlib import Path
           cia = Path('NewSpotify3DS.cia').read_bytes()
@@ -37,7 +37,7 @@ jobs:
           assert cia[tmd+0x18c:tmd+0x194].hex() == '000400000f123400'
           version = int.from_bytes(cia[tmd+0x1dc:tmd+0x1de], 'big')
           print('CIA version', version)
-          assert version == (1 << 10 | 4 << 4)
+          assert version == (1 << 10 | 5 << 4)
           PY
           sha256sum NewSpotify3DS.cia
       - uses: actions/upload-artifact@v4
