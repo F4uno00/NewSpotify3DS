@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import {library} from './library.mjs';
+import {mkdtempSync,rmdirSync} from 'node:fs';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+const dir=mkdtempSync(join(tmpdir(),'ns9-'));
+const song=c=>({type:'track',id:c.repeat(22),name:c,track_number:4,duration_ms:201000});
+const lib=library(dir,async(url,o)=>{
+ assert.equal(o.method,'GET');
+ if(url.includes('recently-played'))return Response.json({items:['a','a','b'].map(c=>({track:song(c),played_at:'2026-01-03T11:00:00Z'}))});
+ if(url.includes('me/tracks'))return Response.json({items:['b','c'].map(c=>({track:song(c)}))});
+ assert(url.includes('albums/'));
+ return Response.json({release_date:'2022',album_type:'album',total_tracks:1,tracks:{items:[song('a')]}});
+});
+const key=lib.issue({access_token:'mock',refresh_token:'mock',expires_in:3600},true,true,true);
+const run=cmd=>lib.run(key+'\n'+cmd);
+const picks=await run('picks');
+assert.equal(picks[2],3);assert.equal(picks[4],99);
+assert((await run('history')).includes('2026-01-03 11:00 UTC'));
+const album=await run('record\n'+'a'.repeat(22));
+assert(album.includes('1.4 / 3:21'));assert(album.subarray(-64).includes('2022 / album'));
+await run('logout');rmdirSync(dir);

@@ -25,6 +25,7 @@ static touchPosition touch;
 #define disconnectPair()
 #define startPair()
 #define remove(...) 0
+#define motion 1
 #define lowPower() 0
 #define tr(s) (s)
 #define label(...)
@@ -47,6 +48,7 @@ static long postPair(const char *url,const char *body){
  memset(reply,0,sizeof reply);
  memcpy(reply,"S5\3\1",4);
  received=4+3*sizeof(Card);
+ if(!strcmp(last,"record"))received+=64;
  if(!strcmp(last,"player")){
   u32 ms=2000,total=60000;
   memcpy(reply+received,&ms,4);memcpy(reply+received+4,&total,4);
@@ -71,13 +73,15 @@ int main(void){
  tick=16000;autoSync();assert(progress()==2000);
  onlineInput(KEY_R);assert(view==PROFILE&&!strcmp(last,"me"));
  onlineDraw();
- onlineInput(KEY_R);assert(view==HOME&&!strcmp(last,"browse"));
+ onlineInput(KEY_R);assert(view==HOME&&!strcmp(last,"picks"));
  onlineInput(KEY_L);assert(view==PROFILE&&!strcmp(last,"me"));
  onlineInput(KEY_R);onlineInput(KEY_RIGHT);assert(offsetPage==3);
  onlineInput(KEY_LEFT);assert(offsetPage==0);
  onlineInput(KEY_ZL);assert(!strcmp(last,"previous"));
  onlineInput(KEY_ZR);assert(!strcmp(last,"next"));
- for(int i=0;i<4;i++){assert(loadView(shelves[i],0));onlineDraw();}
+ for(int i=0;i<5;i++){assert(loadView(shelves[i],0));onlineDraw();}
+ int before=calls;assert(loadView(ALBUMS,0)&&calls==before);
+ tick+=46000;assert(loadView(ALBUMS,0)&&calls==before+1);
  strcpy(term,"test");
  for(int i=0;i<4;i++){assert(loadView(filters[i],0));assert(filter==i);onlineDraw();}
  assert(loadView(ARTISTS,0));strcpy(cards[0].id,"abc");activate();assert(view==ARTIST);

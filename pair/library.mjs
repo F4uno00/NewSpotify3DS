@@ -45,7 +45,7 @@ export function library(dir,request){
    if(cmd==='logout'){rmSync(filename(k),{force:true});return 'OK'}
    const session=load(k);
    if(['dashboard','save','unsave'].includes(cmd)&&!session.editable)fail(428);
-   if(['browse','create','rename','append','drop'].includes(cmd)&&!session.manager)fail(428);
+   if(['picks','history','record','browse','create','rename','append','drop'].includes(cmd)&&!session.manager)fail(428);
    if(cmd==='recent'&&!session.modern)fail(428);
    if(Date.now()>session.exp-60000){
     const r=await request('https://accounts.spotify.com/api/token',{method:'POST',redirect:'error',signal:AbortSignal.timeout(6000),
@@ -112,7 +112,39 @@ export function library(dir,request){
    const offset=Number(start),params='limit=3&offset='+offset;
    let rows=[],more=false,extra=Buffer.alloc(0);
    const track=t=>({type:'track',id:t?.id,title:t?.name||'Non disponibile',subtitle:t?.artists?.map(a=>a.name).join(', ')||t?.show?.name,images:t?.album?.images||t?.images,play:t?.type==='track'&&t?.is_playable!==false&&!t?.is_local});
-   if(cmd==='queue'){
+   if(cmd==='picks'||cmd==='history'){
+    const recent=await api('me/player/recently-played?limit=50');
+    let all=recent.items.filter(x=>idOK(x.track?.id));
+    if(cmd==='picks'){
+     let saved=[];
+     try{saved=(await api('me/tracks?limit=50')).items.filter(x=>idOK(x.track?.id))}
+     catch(e){if(![403,404].includes(e.status))throw e}
+     const heard=new Set(all.map(x=>x.track.id));
+     const cut=Math.floor(Date.now()/day)%Math.max(saved.length,1);
+     const rotated=saved.slice(cut).concat(saved.slice(0,cut));
+     const unique=new Map();
+     for(const x of [...rotated.filter(x=>!heard.has(x.track.id)),...rotated,...all.slice().reverse()])
+      if(!unique.has(x.track.id))unique.set(x.track.id,x);
+     all=[...unique.values()];
+    }
+    rows=all.slice(offset,offset+3).map(x=>{
+     const r=track(x.track);
+     if(cmd==='history'&&x.played_at)r.subtitle=x.played_at.slice(0,16).replace('T',' ')+' UTC / '+(r.subtitle||'');
+     return r;
+    });
+    more=all.length>offset+3;
+   }else if(cmd==='record'&&idOK(arg)){
+    const a=await api('albums/'+arg);
+    const list=offset+3<=a.tracks.items.length||!a.tracks.next?a.tracks:await api('albums/'+arg+'/tracks?'+params);
+    const n=list===a.tracks?offset:0;
+    rows=list.items.slice(n,n+3).map(t=>{
+     const sec=Math.floor((t.duration_ms||0)/1000);
+     return {...track(t),subtitle:(t.disc_number||1)+'.'+t.track_number+' / '+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')+' / '+(t.artists||[]).map(x=>x.name).join(', ')};
+    });
+    more=offset+3<a.total_tracks;
+    extra=Buffer.alloc(64);
+    extra.write(clean([a.release_date,a.album_type,a.total_tracks+' tracks'].join(' / '),63));
+   }else if(cmd==='queue'){
     const p=await api('me/player/queue');
     const entries=p?.queue||[];
     rows=entries.slice(offset,offset+3).map(track);more=entries.length>offset+3;

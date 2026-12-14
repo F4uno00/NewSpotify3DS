@@ -1,12 +1,12 @@
 #pragma once
 #include "mp3.h"
-enum { BASIC, TOOLS, CONFIG, LOCAL, VERSES, ASK_REMOVE, EQ, MANAGE, CHOOSE, DROP, UPDATE_CIA, ADD_TRACK };
+enum { BASIC, TOOLS, CONFIG, LOCAL, VERSES, ASK_REMOVE, EQ, MANAGE, CHOOSE, DROP, UPDATE_CIA, ADD_TRACK, PLAN };
 static int panel,focus;
 static bool fromMusic;
 static char selectedSong[23];
-static const char *actions[]={"Coda Spotify","Aggiungi in coda","Salva nei preferiti","Togli dai preferiti","Testi Connect","MP3 dalla SD","Impostazioni","Demo locale","Playlist","Equalizzatore"};
+static const char *actions[]={"Coda Spotify","Aggiungi in coda","Salva nei preferiti","Togli dai preferiti","Testi Connect","MP3 dalla SD","Impostazioni","Demo locale","Playlist","Equalizzatore","Prepara brano","Coda locale"};
 static const char *manage[]={"Crea privata","Rinomina","Aggiungi brano","Rimuovi brano"};
-static const char *settings[]={"Sfondo","Testi MP3","Avvisi","Sync Connect","English","Eco","Verifica","Installa CIA"};
+static const char *settings[]={"Sfondo","Testi MP3","Avvisi","Sync Connect","English","Eco","Verifica","Installa CIA","Tema","Animazioni"};
 static char linkedId[23];
 static void showText(u8 *t,u32 ms){
  int current=currentLine(ms);
@@ -56,9 +56,20 @@ static void extraDraw(void){
  backdrop(t,itemCount&&cards[indexOnPage].art?cards[indexOnPage].pixels:NULL);
  rect(b,0,0,320,240,INK);statusBar(t);
  if(panel==LOCAL){musicDraw(t,b);flushUI();return;}
- label(t,16,11,"NewSpotify 3DS   /   0.8.0",GREEN,1,290);
+ label(t,16,11,"NewSpotify 3DS   /   0.9.0",GREEN,1,290);
  label(t,16,46,itemCount?cards[indexOnPage].title:"Spotify",WHITE,1,392);
- if(panel==VERSES){
+ if(panel==PLAN){
+  label(t,16,92,"Coda locale",GREEN,1,385);
+  if(drafts)rawLabel(t,16,119,draft[focus].title,WHITE,1,388);
+  label(t,16,150,"L/R sposta    X elimina    B esci",GRAY,0,390);
+  label(t,16,182,message,GREEN,0,390);
+  if(!drafts)label(b,12,65,"SELECT > Prepara brano",GRAY,1,310);
+  for(int j=0;j<4&&focus/4*4+j<drafts;j++){
+   int pos=focus/4*4+j;
+   box(b,6,6+j*39,308,35,draft[pos].title,pos==focus);
+  }
+  box(b,6,169,308,47,"A   Invia il primo a Spotify",drafts>0);
+ }else if(panel==VERSES){
   showText(t,progress());
   label(b,14,16,"Testo sincronizzato",GREEN,1,310);
   label(b,14,55,"File LRC sulla scheda SD",WHITE,0,310);
@@ -87,9 +98,11 @@ static void extraDraw(void){
   label(t,16,108,cfg?versionNote:edit?"Playlist":"Scegli un'azione",WHITE,1,390);
   label(t,16,143,cfg?"Le opzioni sono salvate sulla SD":edit?"Solo playlist personali":"SELECT   Chiudi menu",GRAY,0,391);
   label(t,16,188,message,GREEN,0,390);
-  int pitch=panel==TOOLS?39:49;
-  for(int i=0;i<(cfg?8:edit?4:10);i++){
+  int pitch=panel==TOOLS?33:39;
+  for(int i=0;i<(cfg?10:edit?4:12);i++){
    char str[48];snprintf(str,sizeof str,"%s%s",tr(cfg?settings[i]:edit?manage[i]:actions[i]),cfg&&i<6?(options[i]?" ON":" OFF"):"");
+   if(cfg&&i==8)snprintf(str,sizeof str,"%s %s",tr("Tema"),(const char*[]){"Mint","Ocean","Iris","Amber"}[theme]);
+   if(cfg&&i==9)snprintf(str,sizeof str,"%s %s",tr("Animazioni"),motion?"ON":"OFF");
    box(b,5+(i%2)*157,9+(i/2)*pitch,152,pitch-4,str,i==focus);
   }
  }
@@ -145,6 +158,27 @@ static void extraInput(u32 k){
   if(panel==UPDATE_CIA)discardUpdate();
   panel=panel==EQ&&fromMusic?LOCAL:panel==CONFIG||panel==MANAGE||panel==EQ?TOOLS:BASIC;focus=0;return;
  }
+ if(panel==PLAN){
+  if(!drafts)return;
+  if(k&KEY_UP)focus=(focus+drafts-1)%drafts;
+  else if(k&KEY_DOWN)focus=(focus+1)%drafts;
+  else if(k&(KEY_L|KEY_R)){
+   int j=focus+((k&KEY_L)?-1:1);
+   if(j>=0&&j<drafts){Draft tmp=draft[j];draft[j]=draft[focus];draft[focus]=tmp;focus=j;}
+  }else if((k&(KEY_X|KEY_A))||(tap&&y>=169&&y<216)){
+   int j=(k&KEY_X)?focus:0;
+   if(!(k&KEY_X)){
+    waitUI("Spotify...");
+    if(!callApi("enqueue",draft[0].id,0))return;
+    strcpy(message,"Aggiunto in coda");
+   }
+   drafts--;memmove(draft+j,draft+j+1,(drafts-j)*sizeof(Draft));
+   if(focus>=drafts)focus=drafts?drafts-1:0;
+  }else if(tap&&y>=6&&y<162){
+   int j=focus/4*4+(y-6)/39;if(j<drafts)focus=j;
+  }
+  return;
+ }
  if(panel==LOCAL){
   if(k&KEY_X){fromMusic=true;focus=0;panel=EQ;return;}
   if(!fileCount)return;
@@ -190,7 +224,7 @@ static void extraInput(u32 k){
   }
   return;
  }
- int count=panel==CONFIG?8:panel==MANAGE?4:10,pitch=panel==TOOLS?39:49;
+ int count=panel==CONFIG?10:panel==MANAGE?4:12,pitch=panel==TOOLS?33:39;
  if(k&KEY_UP)focus=(focus+count-2)%count;
  else if(k&KEY_DOWN)focus=(focus+2)%count;
  else if(k&KEY_LEFT)focus=(focus+count-1)%count;
@@ -200,7 +234,9 @@ static void extraInput(u32 k){
  if(!(k&KEY_A)&&!tap)return;
  if(panel==MANAGE){playlistAction(focus);return;}
  if(panel==CONFIG){
-  if(focus<6){options[focus]^=1;writeOptions();}
+  if(focus==8){theme=(theme+1)%4;writeOptions();}
+  else if(focus==9){motion=!motion;writeOptions();}
+  else if(focus<6){options[focus]^=1;writeOptions();}
   else{waitUI("Controllo versione...");checkRelease(message);if(focus==7&&newer&&prepareUpdate())panel=UPDATE_CIA;}
   return;
  }
@@ -214,5 +250,11 @@ static void extraInput(u32 k){
  else if(id==6)panel=CONFIG;
  else if(id==8)panel=MANAGE;
  else if(id==9){fromMusic=false;panel=EQ;}
+ else if(id==10){
+  panel=BASIC;Card *c=&cards[indexOnPage];
+  if(!itemCount||!c->play||!*c->id||collection(view))strcpy(message,"Seleziona prima un brano Spotify");
+  else if(drafts==24)strcpy(message,"Coda piena");
+  else{strcpy(draft[drafts].id,c->id);strcpy(draft[drafts++].title,c->title);strcpy(message,"Brano preparato");}
+ }else if(id==11){panel=PLAN;message[0]=0;}
  else {panel=BASIC;demo=true;tab=group=0;}
 }

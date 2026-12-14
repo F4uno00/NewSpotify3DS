@@ -2,6 +2,12 @@ static bool english;
 static const char *tr(const char *s){
  if(!english)return s;
  static const char *const dict[][2]={
+  {"Per te","For you"},{"Cronologia","History"},{"Coda locale","Local queue"},
+  {"Prepara brano","Stage track"},{"Tema","Theme"},{"Animazioni","Animations"},
+  {"Coda piena","Queue full"},{"Brano preparato","Track staged"},
+  {"SELECT > Prepara brano","SELECT > Stage track"},
+  {"A   Invia il primo a Spotify","A   Send first to Spotify"},
+  {"L/R sposta    X elimina    B esci","L/R move    X delete    B exit"},
   {"Cerca","Search"},
   {"Profilo","Profile"},
   {"Brani","Tracks"},
@@ -40,7 +46,7 @@ static const char *tr(const char *s){
   {"Aggiorna","Refresh"},
   {"Accedi per continuare","Sign in to continue"},
   {"Accedi a Spotify","Sign in to Spotify"},
-  {"Passaggio alla versione 0.8.0","Upgrade to 0.8.0"},
+  {"Passaggio alla versione 0.9.0","Upgrade to 0.9.0"},
   {"1   Scansiona il QR e inserisci il codice","1   Scan QR and enter code"},
   {"X   Autorizza i nuovi permessi","X   Grant new permissions"},
   {"2   Autorizza sul telefono, poi premi Y","2   Approve on phone, then press Y"},
@@ -150,7 +156,7 @@ static const char *tr(const char *s){
   {"Non verificato","Not checked"},
   {"SD non scrivibile","SD not writable"},
   {"Errore salvataggio SD","SD save error"},
-  {"0.8.0 aggiornata","0.8.0 up to date"},
+  {"0.9.0 aggiornata","0.9.0 up to date"},
   {"Verifica non disponibile","Check unavailable"},
   {"Verifica firma...","Checking signature..."},
   {"Memoria insufficiente","Insufficient memory"},
