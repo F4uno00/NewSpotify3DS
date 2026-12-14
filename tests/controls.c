@@ -124,6 +124,9 @@ int main(void){
  int fromProfile=calls;onlineInput(KEY_R);assert(view==HOME&&shelfTotal==7&&calls==fromProfile);
  onlineInput(KEY_L);assert(view==PROFILE&&!strcmp(last,"profile"));
  onlineInput(KEY_R);
+ assert(indexOnPage==2&&cards[indexOnPage].title[0]=='c');
+ onlineInput(KEY_UP);onlineInput(KEY_UP);
+ assert(indexOnPage==0&&offsetPage==0);
  int baseline=calls;
  for(int i=1;i<=6;i++){
   onlineInput(KEY_DOWN);onlineDraw();
