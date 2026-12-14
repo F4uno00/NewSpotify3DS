@@ -91,7 +91,12 @@ int main(void){
   if((keys|hidKeysHeld())&KEY_B){offline=true;break;}
   if(keys&(KEY_A|KEY_TOUCH))break;
   if(i<2||i%2==0){
-   memcpy(gfxGetFramebuffer(GFX_TOP,GFX_LEFT,NULL,NULL),screens+3*720*720,400*720);
+   u8 *top=gfxGetFramebuffer(GFX_TOP,GFX_LEFT,NULL,NULL);
+   memcpy(top,screens+3*720*720,400*720);
+   int reveal=i<38?200*(38-i)*(38-i)/(38*38):0;
+   if(reveal){rect(top,0,0,reveal,240,INK);rect(top,400-reveal,0,reveal,240,INK);}
+   rect(top,48,222,304,3,0x243b36);
+   rect(top,48,222,304*i/88,3,GREEN);
    memset(gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,NULL,NULL),0,320*720);
    u8 *bottom=gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,NULL,NULL);
    for(int j=0;j<21;j++){
@@ -119,7 +124,8 @@ int main(void){
  bool touchingList=false,moved=false;
  int anchor=0,downX=0,downY=0;
  unsigned long long repeatAt=0;
- int padLatch=0;
+ int padLatch=0,coast=0,direction=0;
+ unsigned long long dragStart=0,coastAt=0;
  while(aptMainLoop()){
   countMusic(false);
   hidScanInput();
@@ -140,24 +146,35 @@ int main(void){
    else if(!k&&(held&(KEY_UP|KEY_DOWN))&&osGetTime()>=repeatAt){
     k=held&(KEY_UP|KEY_DOWN);repeatAt=osGetTime()+(abs(pad.dy)>120?135:185);
    }
+   if(k||(held&KEY_TOUCH))coast=0;
+   if(coast&&osGetTime()>=coastAt){
+    int before=offsetPage;
+    scrollShelf(direction,true);frame=0;
+    if(before==offsetPage)coast=0;
+    else --coast;
+    coastAt=osGetTime()+215-35*coast;
+   }
    if(held&KEY_TOUCH){
     touchPosition p;hidTouchRead(&p);
     if((k&KEY_TOUCH)&&p.py>=62&&p.py<200){
-     touchingList=true;moved=false;anchor=downY=p.py;downX=p.px;
+     dragStart=osGetTime();direction=0;touchingList=true;moved=false;anchor=downY=p.py;downX=p.px;
     }
     if(touchingList){
      k=0;int delta=anchor-(int)p.py;
      if(abs(delta)>8)moved=true;
      if(abs(delta)>=32){
-      scrollShelf(delta>0?1:-1,true);anchor=p.py;frame=0;
+      direction=delta>0?1:-1;scrollShelf(direction,true);anchor=p.py;frame=0;
      }
     }
    }else if(touchingList){
     touchingList=false;
+    if(moved&&!k&&direction&&motion&&!lowPower()&&(downY-anchor)*direction>0){
+     coast=flingSteps(abs(downY-anchor),osGetTime()-dragStart);coastAt=osGetTime()+115;
+    }
     if(!moved&&!k)tapShelf(downX,downY);
     frame=0;
    }
-  }else touchingList=false;
+  }else{touchingList=false;coast=0;}
   if(!shelf(view))padLatch=0;
   if(!demo&&unlocked&&panel==BASIC&&view==NOW&&!recalling&&!showLink){
    if(hidKeysHeld()&KEY_TOUCH){
@@ -187,7 +204,7 @@ int main(void){
      if(bootSkipped)strcpy(statusLine,"A   Connetti");
     }
     if(restartRequired)break;
-    if(panel==LOCAL||panel==EQ||panel==MIXMENU)mpPump();
+    if(panel==LOCAL||panel==EQ||panel==MIXMENU||panel==TIMER_EDIT)mpPump();
     if(panel==VERSES){
      if(!k&&options[3])autoSync();
      if(unlocked)syncedText();
@@ -216,7 +233,7 @@ int main(void){
    if(unlocked&&!welcomeChecked)openNews();
    if(unlocked&&!updateChecked&&options[2])checkRelease(message);
    if(!demo){
-    if(k||(slideDirection&&panel==BASIC)||frame++%(panel==LOCAL&&mpActive&&!mpPaused&&visual&&!lowPower()?3:dragging?2:lowPower()?45:marqueeActive&&panel==BASIC?3:running?5:10)==0){if(panel==BASIC)onlineDraw();else extraDraw();}
+    if(k||(panel==VOICE&&listening)||(slideDirection&&panel==BASIC)||frame++%(panel==LOCAL&&mpActive&&!mpPaused&&visual&&!lowPower()?3:dragging?2:lowPower()?45:marqueeActive&&panel==BASIC?3:running?5:10)==0){if(panel==BASIC)onlineDraw();else extraDraw();}
     gspWaitForVBlank();continue;
    }
    k=0;
@@ -235,7 +252,7 @@ int main(void){
   if(!demo){onlineDraw();continue;}
   if(R_FAILED(error)){
    consoleInit(GFX_TOP,NULL);
-   printf("NewSpotify3DS 1.6.0\nAudio DSP non disponibile: %08lX\nSTART: esci\n",(unsigned long)error);
+   printf("NewSpotify3DS 1.7.0\nAudio DSP non disponibile: %08lX\nSTART: esci\n",(unsigned long)error);
    while(aptMainLoop()){hidScanInput();if(hidKeysDown()&KEY_START)break;gspWaitForVBlank();}
    break;
   }

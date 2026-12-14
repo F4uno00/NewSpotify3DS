@@ -75,6 +75,9 @@ static long postPair(const char *url,const char *body){
  return 200;
 }
 int main(void){
+ assert(flingSteps(31,20)==0&&flingSteps(88,300)==0);
+ assert(flingSteps(90,110)==3&&flingSteps(60,200)==2&&flingSteps(36,150)==1);
+
  for(int direction=-1;direction<=1;direction+=2)for(int shift=0;shift<=46;shift++){
   u8 prev[414],dst[414];
   for(int j=0;j<414;j++){prev[j]=50+j/3;dst[j]=prev[j]-46*direction;}
@@ -94,6 +97,8 @@ int main(void){
  onlineInput(KEY_R);assert(view==FIND&&calls==1);
  onlineInput(KEY_R);assert(view==NOW&&!strcmp(last,"player"));
  onlineDraw();assert(progress()==2000&&volume==45);
+ touch=(touchPosition){135,212};onlineInput(KEY_TOUCH);assert(fullPlayer);
+ onlineInput(KEY_TOUCH);assert(!fullPlayer);
  touch=(touchPosition){160,42};onlineInput(KEY_TOUCH);assert(fullPlayer);onlineDraw();
  onlineInput(KEY_B);assert(!fullPlayer&&view==NOW);
  onlineInput(KEY_UP);assert(requested==50);onlineInput(KEY_DOWN);assert(requested==40);

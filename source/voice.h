@@ -31,8 +31,22 @@ static bool beginMic(void){
  }
  listening=true;recordStart=osGetTime();return true;
 }
+static int voicePeak(u32 length){
+ int peak=0;
+ for(u32 j=0;j<length/2;j++){
+  int amplitude=abs((int)((s16*)recording)[j]);
+  if(amplitude>peak)peak=amplitude;
+ }
+ return peak;
+}
 static void submitVoice(void){
  if(!unlocked||!recording||voiceSize<8192){eraseVoice();strcpy(message,"Audio troppo breve");return;}
+ int peak=voicePeak(voiceSize);
+ if(peak<64){eraseVoice();strcpy(message,english?"Too quiet":"Volume troppo basso");return;}
+ if(peak<12000){
+  int gain=24000/peak;if(gain>4)gain=4;
+  for(u32 j=0;j<voiceSize/2;j++)((s16*)recording)[j]*=gain;
+ }
  waitUI("Trascrizione...");
  memmove(recording+44,recording,voiceSize);memcpy(recording,token,43);recording[43]=english;
  long code=postBytes(BASE "voice",(char*)recording,voiceSize+44);

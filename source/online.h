@@ -54,6 +54,10 @@ static void waitUI(const char *s){
 static int shelfTotal;
 static int slideDirection;
 static unsigned long long slideStart;
+static int flingSteps(int distance,unsigned long long elapsed){
+ if(distance<32||elapsed>260)return 0;
+ return distance>=84&&elapsed<=175?3:distance>=55&&elapsed<=210?2:1;
+}
 static int padDirection(int x,int y){
  int ax=abs(x),ay=abs(y);
  if(ax<45&&ay<45)return 0;
@@ -66,7 +70,7 @@ static Page cache[4];
 static int slot;
 static void storePage(int v,int off,const char *arg,const char *data,size_t size,int total){
  Page *p=&cache[slot];slot=(slot+1)%4;
- p->v=v;p->off=off;p->total=total;strcpy(p->arg,arg);p->size=size;p->until=osGetTime()+45000;
+ p->v=v;p->off=off;p->total=total;strcpy(p->arg,arg);p->size=size;p->until=osGetTime()+(v==ARTIST||v==ALBUM||searchView(v)?120000:45000);
  memcpy(p->bytes,data,size);
 }
 static char details[64];
@@ -515,7 +519,8 @@ static void onlineInput(u32 k){
    if(x<42)remoteControl("previous","");
    else if(x>=278)remoteControl("next","");
    else if(x>=218)remoteControl(running?"pause":"play","");
-   else section(NOW);
+   else if(view==NOW)fullPlayer=!fullPlayer;
+   else if(loadView(NOW,0))fullPlayer=true;
   }
   else if(view==NOW&&y<53)fullPlayer=!fullPlayer;
   else if(view==NOW)playerTouch(x,y);
@@ -576,7 +581,7 @@ static void onlineDraw(void){
   if(newer)label(t,12,215,versionNote,GREEN,0,390);
 #endif
   label(b,16,49,statusLine,WHITE,0,316);
-  label(b,16,82,token[0]?"Passaggio alla versione 1.6.0":"1   Scansiona il QR e inserisci il codice",GRAY,0,315);
+  label(b,16,82,token[0]?"Passaggio alla versione 1.7.0":"1   Scansiona il QR e inserisci il codice",GRAY,0,315);
   label(b,16,105,token[0]?"X   Autorizza i nuovi permessi":"2   Autorizza sul telefono, poi premi Y",GRAY,0,315);
   box(b,10,140,156,43,ticket[0]?"Y   Ho autorizzato":"A   Connetti",true);
   box(b,170,140,140,43,"B   MP3 offline",false);
@@ -587,7 +592,7 @@ static void onlineDraw(void){
  backdrop(t,itemCount&&c->art?c->pixels:NULL);
  for(int i=0;i<4;i++){int h=(int[]){5,10,7,4}[i];rect(t,16+5*i,22-h,3,2*h,GREEN);}
  label(t,43,12,"Spotify",GREEN,1,132);
- label(t,127,14,"1.6.0",GRAY,0,207);statusBar(t);
+ label(t,127,14,"1.7.0",GRAY,0,207);statusBar(t);
  if(showLink&&itemCount&&c->qr){
   rect(t,104,35,192,192,WHITE);
   for(int j=0;j<41;j++)for(int i=0;i<41;i++)if(c->modules[j*41+i])rect(t,118+i*4,49+j*4,4,4,0);
@@ -641,16 +646,20 @@ static void onlineDraw(void){
   int width=searchView(view)?80:53;
   if(grid)for(int i=0;i<320/width;i++){
    bool on=searchView(view)?i==filter:shelves[order[i]]==view;
+   if(on){
+    rect(b,width*i+1,36,width-2,21,0x184536);
+    rect(b,width*i+4,34,width-8,25,0x184536);
+   }
    label(b,2+width*i,37,searchView(view)?(const char*[]){"Brani","Artisti","Album","Playlist"}[i]:shelfNames[order[i]],on?GREEN:GRAY,0,width*(i+1)-1);
-   if(on)rect(b,5+width*i,56,width-10,2,GREEN);
+   if(on)rect(b,8+width*i,57,width-16,2,GREEN);
   }
   if(!itemCount)label(b,13,82,view==FIND?"Y   Cerca titolo o artista":view==DEVICES?"Apri Spotify su telefono o PC":view==PINS?"SELECT > Playlist > Fissa / togli":"Pagina vuota",GRAY,0,310);
   for(int i=0;i<itemCount;i++){
    bool list=shelf(view);
    int y=list?62+i*46:grid?62+i*33:36+i*41,h=list?44:grid?31:38;
    if(list){
-    box(b,5,y,308,h,"",false);
-    if(i==indexOnPage)rect(b,11,y+2,294,h-4,0x16352d);
+    rect(b,5,y,308,h,i==indexOnPage?0x194439:0x152122);
+    if(i==indexOnPage)rect(b,11,y+2,294,h-4,0x184536);
    }else rect(b,6,y,308,h,i==indexOnPage?0x19312e:INK);
    if(i!=indexOnPage)rect(b,12,y+h-1,296,1,0x263533);
    if(i==indexOnPage)rect(b,4,y+3,3,h-6,GREEN);
@@ -685,7 +694,7 @@ static void onlineDraw(void){
   }else box(b,91,163,137,32,middle,false);
   box(b,235,163,79,32,more?"Succ. >":"-",false);
  }
- rect(b,3,200,314,39,0x1b292b);
+ rect(b,3,200,314,39,running?0x194539:0x1b292b);
  box(b,4,202,36,32,"|<",false);
  if(miniArt)for(int y=0;y<32;y++)for(int x=0;x<32;x++){
   const u8 *src=miniCover+3*(y*32+x);
