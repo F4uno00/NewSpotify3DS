@@ -1,4 +1,4 @@
-# Verifiche per NewSpotify3DS 1.2.0
+# Verifiche per NewSpotify3DS 1.3.0
 
 Backend Node 20 o superiore. Nella cartella pair installa le dipendenze con npm ci e avvia con Node i test test.mjs, test-v3.mjs, test-v4.mjs, test-v5.mjs, test-v6.mjs e test-v7.mjs. Le risposte Spotify sono simulate. Il workflow Player regression checks verifica i comandi e genera MP3 sintetici mono e stereo con FFmpeg. Il decoder Ã¨ [dr_mp3](https://github.com/mackron/dr_libs/blob/dfbebc36e7a17a0f9511798c1bd77d96f0e74413/dr_mp3.h), con licenza inclusa nel sorgente.
 
@@ -8,7 +8,7 @@ Il pacchetto update.bin contiene NS3D, un intero little-endian a 32 bit (major Ã
 
 ## Da verificare sulla console
 
-Prova login con nuovi permessi, playlist di prova, comandi Connect, resa audio, testi e autonomia. Verifica il primo aggiornamento dalla 1.1.0 alla 1.2.0 su hardware con FBI disponibile per il ripristino.
+Prova login con nuovi permessi, playlist di prova, comandi Connect, resa audio, testi e autonomia. Verifica il primo aggiornamento dalla 1.2.0 alla 1.3.0 su hardware con FBI disponibile per il ripristino.
 
 Per makerom usa -ver con il valore (major << 10) | (minor << 4) | micro e aggiorna la verifica TMD del workflow. Prova il timer e il ripristino dello standby dopo pausa e uscita.
 

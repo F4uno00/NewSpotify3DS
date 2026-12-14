@@ -1,12 +1,17 @@
 # NewSpotify3DS
 
-**1.2.0** per Nintendo 3DS e 2DS. App indipendente per controllare Spotify Connect e ascoltare i propri MP3 dalla scheda SD. La musica Spotify esce dal dispositivo scelto. Gli MP3 e la demo vengono riprodotti sulla console.
+**1.3.0** per Nintendo 3DS e 2DS. App indipendente per controllare Spotify Connect e ascoltare i propri MP3 dalla scheda SD. La musica Spotify esce dal dispositivo scelto. Gli MP3 e la demo vengono riprodotti sulla console.
 
-## Come aggiornare dalla 1.1.0 alla 1.2.0
+## Come aggiornare dalla 1.2.0 alla 1.3.0
 
-Nel CIA apri **SELECT → Impostazioni → Verifica → Installa CIA**. Controlla che appaia **1.2.0** e conferma con **A**. Lascia la console alimentata, attendi la chiusura dell’app e riaprila da HOME. Una sessione 1.1.0 valida viene riutilizzata. Se l’installazione fallisce, usa il [QR FBI](#installazione-con-qr-e-fbi) o copia il CIA sulla SD.
+Nel CIA apri **SELECT → Impostazioni → Verifica → Installa CIA**. Controlla che appaia **1.3.0** e conferma con **A**. Lascia la console alimentata, attendi la chiusura dell’app e riaprila da HOME. Una sessione 1.2.0 valida viene riutilizzata. Se l’installazione fallisce, usa il [QR FBI](#installazione-con-qr-e-fbi) o copia il CIA sulla SD.
 
-## Navigazione della 1.2.0
+## Navigazione della 1.3.0
+
+- **Circle Pad** in Home. Inclinalo in verticale per scorrere e spingilo più a fondo per accelerare. Spostalo a sinistra o destra per cambiare categoria. Riportalo al centro prima di cambiare direzione.
+- La barra laterale indica la posizione nella lista. La console salva sulla SD l’ultima categoria scelta e la riapre dalla prima riga quando torni in Home o riavvii l’app.
+- Le copertine nella vista standard passano da 112 a 140 pixel per lato. I titoli lunghi scorrono sullo schermo superiore dopo una breve pausa. Puoi disattivare il movimento in **Impostazioni → Animazioni**.
+- La Home carica fino a sei elementi per richiesta e tiene pronte fino a tre righe successive. Il precaricamento riguarda solo dati e immagini. **Eco** mantiene gruppi da tre e sospende le animazioni. La prima richiesta può essere più lenta su reti deboli.
 
 - **Sinistra e destra** in Home passano tra Per te, Fisse, Recenti, Playlist, Like e Album. Da Album puoi tornare a Per te con destra.
 - **Su e giù** scorrono una riga alla volta. Tieni premuto per continuare oppure trascina la lista con lo stilo. Le righe successive vengono caricate automaticamente, con una possibile breve attesa sulla rete.
@@ -95,7 +100,7 @@ Apri Spotify su un telefono, computer o altro dispositivo compatibile. Avvia un 
 | SELECT | Apri il menu delle azioni |
 | START | Esci mantenendo la sessione |
 
-[Versione 1.1.0 provata su console](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/deed9332485ad4baa96d0e1f7e24ea475c955160/install/NewSpotify3DS.cia) · [Test automatici](https://github.com/F4uno00/NewSpotify3DS/actions/runs/49368985702)
+[Versione 1.2.0 provata su console](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/2d51caf4dee95ba3fd0e3d64dad1d56888b91dc9/install/NewSpotify3DS.cia) · [Test automatici](https://github.com/F4uno00/NewSpotify3DS/actions/runs/49371304476)
 
 ## Installazione con QR e FBI
 
@@ -106,15 +111,15 @@ Bastano la console con FBI e una connessione Internet. Puoi visualizzare questa 
 3. Controlla che il link punti a **raw.githubusercontent.com/F4uno00/NewSpotify3DS/** e conferma con **A**.
 4. Attendi la conferma di FBI e torna al menu HOME.
 
-![Installa NewSpotify3DS 1.2.0 con FBI](docs/FBI.png)
+![Installa NewSpotify3DS 1.3.0 con FBI](docs/FBI.png)
 
-[Scarica direttamente NewSpotify3DS.cia](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/2d51caf4dee95ba3fd0e3d64dad1d56888b91dc9/install/NewSpotify3DS.cia)
+[Scarica direttamente NewSpotify3DS.cia](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/74f470f250fce2506ef95adbe27f064f0c6b19a7/install/NewSpotify3DS.cia)
 
 Il QR punta alla versione indicata in fondo alla pagina. Se FBI non riesce a scaricarla via HTTPS, usa la scheda SD oppure il trasferimento locale.
 
 ## Installazione senza QR tramite scheda SD
 
-1. Sul PC scarica [NewSpotify3DS.cia](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/2d51caf4dee95ba3fd0e3d64dad1d56888b91dc9/install/NewSpotify3DS.cia).
+1. Sul PC scarica [NewSpotify3DS.cia](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/74f470f250fce2506ef95adbe27f064f0c6b19a7/install/NewSpotify3DS.cia).
 2. Spegni la console, inserisci la SD o microSD nel PC e copia il file in **/cias/**. Crea la cartella se manca.
 3. Espelli la scheda, reinseriscila nella console e accendila.
 4. Apri **FBI → SD → cias → NewSpotify3DS.cia → Install CIA** e conferma con **A**.
@@ -126,10 +131,10 @@ Su un PC Windows con Python 3 scarica [NewSpotify3DS-FBI.zip](install/NewSpotify
 
 ## Prova tramite Homebrew Launcher
 
-Se appare ErrDisp, copia [NewSpotify3DS.3dsx](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/2d51caf4dee95ba3fd0e3d64dad1d56888b91dc9/install/NewSpotify3DS.3dsx) nella cartella /3ds/ della SD e avvialo da Homebrew Launcher. Verifica se appare il login o la libreria con sessione valida.
+Se appare ErrDisp, copia [NewSpotify3DS.3dsx](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/74f470f250fce2506ef95adbe27f064f0c6b19a7/install/NewSpotify3DS.3dsx) nella cartella /3ds/ della SD e avvialo da Homebrew Launcher. Verifica se appare il login o la libreria con sessione valida.
 
 ## Versione inclusa
 
-Entrambi i download contengono il CIA della [build 49368985411](https://github.com/F4uno00/NewSpotify3DS/actions/runs/49368985411). Per usare una build successiva, scarica l’artefatto da Actions ed estrai il nuovo CIA nella cartella di Installa.cmd al posto del precedente.
+Entrambi i download contengono il CIA della [build 49371304470](https://github.com/F4uno00/NewSpotify3DS/actions/runs/49371304470). Per usare una build successiva, scarica l’artefatto da Actions ed estrai il nuovo CIA nella cartella di Installa.cmd al posto del precedente.
 
-SHA-256 del CIA incluso: `d6daf06e61b19f359feda3afdd106bfad847868814d6428749e622acbfec5379`.
+SHA-256 del CIA incluso: `cd6a3572fa8034f60f86868bf7041b2a5f96f0b5bb13ef4a4197cdc7c5ebf377`.
