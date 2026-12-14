@@ -1,16 +1,14 @@
 # NewSpotify3DS
 
-**0.2.2 Alpha** — Lettore demo per Nintendo 3DS e 2DS. I tre brani di 16 secondi sono sintetizzati sulla console e riprodotti in loop. Accesso e streaming Spotify non sono ancora disponibili.
+**0.3.0 Alpha** per Nintendo 3DS e 2DS. Lettore locale con anteprima delle playlist Spotify. L'avvio mantiene il logo Nintendo e la schermata Spotify della 0.2.2. Premi A o tocca per saltare la seconda schermata.
 
-![Anteprima dei due schermi](docs/Anteprima.png)
+- **Home** mostra i tre brani sintetizzati da 16 secondi, i recenti e le playlist Relax ed Energia.
+- **Cerca** o **Y** apre la tastiera per titolo o genere locale. Conferma un campo vuoto per rivedere tutti i brani. **B** torna alla Home.
+- **Libreria** raccoglie i preferiti. Tocca + o * oppure premi **X** per il brano corrente. Preferiti e recenti sono salvati in `/3ds/NewSpotify3DS/library.bin`.
+- **Lettore** usa A per la pausa, L/R o la croce per cambiare brano. Tocca la barra inferiore durante la riproduzione per saltare a un punto. I brani si ripetono. START esce.
+- **Wi-Fi** riceve dal PC i titoli di tre playlist Spotify. Non è previsto lo streaming. [Scarica il programma Windows](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/1418d2193159945c861cb765dc9f98a4041081ee/install/NewSpotify3DS-PC.zip) e segui la [guida al login da PC o telefono](companion/README.md).
 
-Tocca un brano per avviarlo. Premi **A** o il pulsante centrale per riprodurre o mettere in pausa. Usa **L/R**, la croce direzionale o le frecce a schermo per cambiare brano. **START** chiude il lettore.
-
-Il CIA 0.2.2 usa il logo Nintendo 3DS di makerom. Il lettore mostra il logo Spotify per circa 1,5 secondi. Premi A o tocca lo schermo per saltarlo. Il formato 3DSX avvia direttamente il lettore con la schermata Spotify.
-
-![Avvio del lettore](docs/Avvio.png)
-
-La 0.2.2 richiede ancora una prova su console. [Scarica il CIA 0.2.1 già provato](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/9707fd247202e5a120bfbf22c1f5bf3670aff7cf/install/NewSpotify3DS.cia). Evita la 0.2.0 per il crash del menu HOME.
+La 0.3.0 richiede una prova reale con console e account. [Ripristino 0.2.2 già testata](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/ab7fe20b4054441937758d9500345aa5ea921236/install/NewSpotify3DS.cia).
 
 ## Installazione con QR e FBI
 
@@ -23,13 +21,13 @@ Bastano la console con FBI e una connessione Internet. Puoi visualizzare questa 
 
 ![Installa NewSpotify3DS alpha con FBI](docs/FBI.png)
 
-[Scarica direttamente NewSpotify3DS.cia](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/ab7fe20b4054441937758d9500345aa5ea921236/install/NewSpotify3DS.cia)
+[Scarica direttamente NewSpotify3DS.cia](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/1418d2193159945c861cb765dc9f98a4041081ee/install/NewSpotify3DS.cia)
 
 Il QR punta alla versione alpha indicata in fondo alla pagina. Se FBI non riesce a scaricarla via HTTPS, usa la scheda SD oppure il trasferimento locale.
 
 ## Installazione senza QR tramite scheda SD
 
-1. Sul PC scarica [NewSpotify3DS.cia](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/ab7fe20b4054441937758d9500345aa5ea921236/install/NewSpotify3DS.cia).
+1. Sul PC scarica [NewSpotify3DS.cia](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/1418d2193159945c861cb765dc9f98a4041081ee/install/NewSpotify3DS.cia).
 2. Spegni la console, inserisci la SD o microSD nel PC e copia il file in **/cias/**. Crea la cartella se manca.
 3. Espelli la scheda, reinseriscila nella console e accendila.
 4. Apri **FBI → SD → cias → NewSpotify3DS.cia → Install CIA** e conferma con **A**.
@@ -41,11 +39,10 @@ Su un PC Windows con Python 3 scarica [NewSpotify3DS-FBI.zip](install/NewSpotify
 
 ## Prova tramite Homebrew Launcher
 
-Se appare ErrDisp, copia [NewSpotify3DS.3dsx](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/ab7fe20b4054441937758d9500345aa5ea921236/install/NewSpotify3DS.3dsx) nella cartella /3ds/ della SD e avvialo da Homebrew Launcher. Verifica se appare la copertina di Aurora prima di premere A.
+Se appare ErrDisp, copia [NewSpotify3DS.3dsx](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/1418d2193159945c861cb765dc9f98a4041081ee/install/NewSpotify3DS.3dsx) nella cartella /3ds/ della SD e avvialo da Homebrew Launcher. Verifica se appare la copertina di Aurora prima di premere A.
 
 ## Versione inclusa
 
-Entrambi i download contengono il CIA della [build 49191775646](https://github.com/F4uno00/NewSpotify3DS/actions/runs/49191775646). Per usare una build successiva, scarica l’artefatto da Actions ed estrai il nuovo CIA nella cartella di Installa.cmd al posto del precedente.
+Entrambi i download contengono il CIA della [build 49192439175](https://github.com/F4uno00/NewSpotify3DS/actions/runs/49192439175). Per usare una build successiva, scarica l’artefatto da Actions ed estrai il nuovo CIA nella cartella di Installa.cmd al posto del precedente.
 
-SHA-256 del CIA incluso: `055d354b5d65dd0fa3fa1613dc6cda0f7c865b6fddb3ce889d7a990ad27b4df9`.
-
+SHA-256 del CIA incluso: `1dce424cd5b300c8687f7fe36bbdacb7398b6f64a3e7d10dbf115d8911edb5ff`.
