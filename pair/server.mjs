@@ -21,6 +21,7 @@ export function server(client=configured,request=fetch,dir='/var/lib/newspotify3
   res.setHeader('Content-Security-Policy',"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'");
   res.setHeader('X-Content-Type-Options','nosniff');
   function reply(status,text){
+   if(Buffer.isBuffer(text))res.setHeader('Content-Length',text.length);
    res.writeHead(status,{'Content-Type':Buffer.isBuffer(text)?'application/octet-stream':(text.startsWith('<')?'text/html':'text/plain')+'; charset=utf-8'});
    res.end(text);
   }
@@ -29,10 +30,18 @@ export function server(client=configured,request=fetch,dir='/var/lib/newspotify3
   const u=new URL(req.url,base), path=u.pathname, post=req.method==='POST';
   const client_id=client(),ready=/^[A-Za-z0-9]{32}$/.test(client_id);
   if(!post&&path==='/pair/')return reply(200,page('Collega il tuo 3DS',ready?
-   '<p>Inserisci il codice mostrato dalla tua console. Autorizza solo un dispositivo che hai davanti.</p><form action="/pair/login" method="post"><input aria-label="Codice della console" name="pin" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" required placeholder="00000000" autocomplete="off"><button>Continua con Spotify</button></form><small>Progetto indipendente. La 0.9.0 legge profilo, ascolti recenti, libreria e playlist. Consente di creare e modificare playlist e preferiti e controllare Spotify Connect e la coda. I token restano cifrati sul server fino alla disconnessione o alla scadenza. La chiave sulla SD permette di usare la sessione. Associa solo la tua console. Nessuna password viene richiesta qui.</small>':
+   '<p>Inserisci il codice mostrato dalla tua console. Autorizza solo un dispositivo che hai davanti.</p><form action="/pair/login" method="post"><input aria-label="Codice della console" name="pin" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" required placeholder="00000000" autocomplete="off"><button>Continua con Spotify</button></form><small>Progetto indipendente. La 1.1.0 legge profilo, ascolti recenti, libreria e playlist. Consente di creare e modificare playlist e preferiti e controllare Spotify Connect e la coda. I token restano cifrati sul server fino alla disconnessione o alla scadenza. La chiave sulla SD permette di usare la sessione. Associa solo la tua console. Nessuna password viene richiesta qui.</small>':
    '<p>Configurazione Spotify in attesa del Client ID. Riprova dopo l’attivazione sul server.</p>'));
   let body='';
   if(post)for await(const chunk of req){body+=chunk;if(body.length>256)return reply(413,'limit')}
+  if(post&&path==='/pair/lyrics'){
+   if(!/^[a-f0-9]{64}$/.test(body))return reply(400,'invalid');
+   try{
+    const lrc=readFileSync('/etc/newspotify3ds/lyrics/'+body+'.lrc');
+    if(lrc.length<=65536&&/\[\d{1,3}:\d{2}/.test(lrc.toString()))return reply(200,lrc);
+   }catch{}
+   return reply(404,'missing');
+  }
   if(post&&path==='/pair/build'){
    try{return reply(200,readFileSync('/etc/newspotify3ds/update.bin'))}catch{return reply(404,'missing')}
   }

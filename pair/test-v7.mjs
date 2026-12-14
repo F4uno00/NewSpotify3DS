@@ -7,6 +7,8 @@ const dir=mkdtempSync(join(tmpdir(),'ns9-'));
 const song=c=>({type:'track',id:c.repeat(22),name:c,track_number:4,duration_ms:201000});
 const lib=library(dir,async(url,o)=>{
  assert.equal(o.method,'GET');
+ if(url.endsWith('/me'))return Response.json({display_name:'Test'});
+ if(url.includes('limit=1'))return Response.json({total:11});
  if(url.includes('recently-played'))return Response.json({items:['a','a','b'].map(c=>({track:song(c),played_at:'2026-01-03T11:00:00Z'}))});
  if(url.includes('me/tracks'))return Response.json({items:['b','c'].map(c=>({track:song(c)}))});
  assert(url.includes('albums/'));
@@ -14,6 +16,7 @@ const lib=library(dir,async(url,o)=>{
 });
 const key=lib.issue({access_token:'mock',refresh_token:'mock',expires_in:3600},true,true,true);
 const run=cmd=>lib.run(key+'\n'+cmd);
+assert((await run('profile')).includes('Like 11 / Playlist 11'));
 const picks=await run('picks');
 assert.equal(picks[2],3);assert.equal(picks[4],99);
 assert((await run('history')).includes('2026-01-03 11:00 UTC'));

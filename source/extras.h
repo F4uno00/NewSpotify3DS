@@ -1,6 +1,6 @@
 #pragma once
 #include "mp3.h"
-enum { BASIC, TOOLS, CONFIG, LOCAL, VERSES, ASK_REMOVE, EQ, MANAGE, CHOOSE, DROP, UPDATE_CIA, ADD_TRACK, PLAN, NEWS };
+enum { BASIC, TOOLS, CONFIG, LOCAL, VERSES, ASK_REMOVE, EQ, MANAGE, CHOOSE, DROP, UPDATE_CIA, ADD_TRACK, PLAN, NEWS, MORE_OPTIONS };
 static int panel,focus;
 static bool fromMusic;
 static char selectedSong[23];
@@ -8,11 +8,35 @@ static const char *actions[]={"Coda Spotify","Aggiungi in coda","Salva nei prefe
 static const char *manage[]={"Crea privata","Rinomina","Aggiungi brano","Rimuovi brano","Fissa / togli","Fissate"};
 static const char *settings[]={"Sfondo","Testi MP3","Avvisi","Sync Connect","English","Eco","Verifica","Installa CIA","Tema","Animazioni","Notte","Novita"};
 static bool welcomeChecked;
+static int timerIndex;
+static const int minutes[]={0,15,30,45,60,90};
+static unsigned long long deadline;
+static bool timerMP3,heldAwake;
+static void changeTimer(bool local){
+ if(local!=timerMP3)timerIndex=0;
+ timerIndex=(timerIndex+1)%6;timerMP3=local;
+ deadline=timerIndex?osGetTime()+minutes[timerIndex]*60000ULL:0;
+}
+static void playbackPolicy(void){
+ if(deadline&&osGetTime()>=deadline){
+  timerIndex=0;deadline=0;
+  if(timerMP3){if(mpActive&&!mpPaused){mpPaused=true;ndspChnSetPaused(1,true);}}
+  else if(unlocked)remoteControl("pause","");
+ }
+ bool hold=keepAwake&&mpActive&&!mpPaused;
+ if(hold!=heldAwake){aptSetSleepAllowed(!hold);heldAwake=hold;}
+}
+static void timerLabel(char *text){
+ unsigned long long now=osGetTime();
+ if(!deadline)strcpy(text,"Timer OFF");
+ else snprintf(text,40,"Timer %s %u min",timerMP3?"MP3":"Connect",(unsigned)(deadline>now?(deadline-now+59999)/60000:0));
+}
+
 #define SEEN "sdmc:/3ds/NewSpotify3DS/seen.bin"
 static void openNews(void){
  welcomeChecked=true;
  FILE *f=fopen(SEEN,"rb");
- if(f){char v[6]={0};size_t n=fread(v,1,5,f);fclose(f);if(n==5&&!strcmp(v,"1.0.0"))return;}
+ if(f){char v[6]={0};size_t n=fread(v,1,5,f);fclose(f);if(n==5&&!strcmp(v,"1.1.0"))return;}
  panel=NEWS;
 }
 static char linkedId[23];
@@ -50,7 +74,9 @@ static void musicDraw(u8 *t,u8 *b){
  if(mpActive&&lineCount&&options[1])showText(t,mpTime);
  else label(t,18,112,*mpStatus?mpStatus:mpPaused?"In pausa":mpActive?"Riproduzione locale":"A   Riproduci",GRAY,1,392);
  snprintf(str,sizeof str,"%s   /   %s",stamp,mpLength?length:"--:--");
- label(t,17,213,str,GREEN,0,382);
+ label(t,17,213,str,GREEN,0,160);
+ char timer[40];timerLabel(timer);
+ label(t,170,213,"Y",GREEN,0,190);label(t,192,213,timer,GRAY,0,395);
  snprintf(str,sizeof str,tr("Musica    %d / %d"),fileCount?cursor+1:0,fileCount);
  label(b,13,7,str,WHITE,1,227);label(b,235,10,"B   Esci",GRAY,0,317);
  int base=(cursor/4)*4;
@@ -64,17 +90,36 @@ static void extraDraw(void){
  backdrop(t,itemCount&&cards[indexOnPage].art?cards[indexOnPage].pixels:NULL);
  rect(b,0,0,320,240,INK);statusBar(t);
  if(panel==LOCAL){musicDraw(t,b);flushUI();return;}
- label(t,16,11,"NewSpotify 3DS   /   1.0.0",GREEN,1,290);
+ label(t,16,11,"NewSpotify 3DS   /   1.1.0",GREEN,1,290);
  label(t,16,46,itemCount?cards[indexOnPage].title:"Spotify",WHITE,1,392);
  if(panel==NEWS){
-  label(t,16,92,"Novita   /   1.0.0",GREEN,1,390);
-  label(t,16,130,"Mini player e volume in Connect",WHITE,1,390);
-  label(t,16,164,"Notte automatica   21:00 - 07:00",GRAY,0,390);
-  label(b,14,18,"Y   Ricerche recenti",WHITE,1,310);
-  label(b,14,57,"SELECT > Playlist > Fissa / togli",WHITE,0,310);
-  label(b,14,94,"Home > Fisse",GREEN,0,310);
-  label(b,14,131,"Connect   Su/Giu   Volume",WHITE,0,310);
+  label(t,16,92,"Novita   /   1.1.0",GREEN,1,390);
+  label(t,16,130,"Home / Profilo / Timer",WHITE,1,390);
+  label(t,16,164,"MP3    Y Timer    X EQ",GRAY,0,390);
+  label(b,14,18,"SELECT > Impostazioni > R",WHITE,1,310);
+  label(b,14,57,"Colori, notifiche e timer",WHITE,0,310);
+  label(b,14,94,"MP3 a console chiusa",GREEN,0,310);
+  label(b,14,131,"Download LRC opzionale",WHITE,0,310);
   box(b,10,181,300,46,"A   Continua",true);
+ }else if(panel==MORE_OPTIONS){
+  label(t,16,100,"MP3 / Timer / RGB",GREEN,1,380);
+  label(t,16,135,"MP3 chiuso: consuma batteria",WHITE,0,390);
+  label(t,16,160,"LRC: invia hash a Hostinger",GRAY,0,390);
+  char timer[40];timerLabel(timer);
+  label(t,16,190,timer,GREEN,0,390);
+  const char *names[]={"MP3 chiuso","LRC online","Notifiche",timer};
+  for(int j=0;j<4;j++){
+   char str[60];snprintf(str,sizeof str,"%s%s",tr(names[j]),j==3?"":(j==0?keepAwake:j==1?fetchLrc:notifications)?" ON":" OFF");
+   box(b,5+157*(j%2),6+36*(j/2),152,32,str,focus==j);
+  }
+  for(int j=0;j<3;j++){
+   int v=(accents[4]>>(16-8*j))&255;
+   char num[14];snprintf(num,sizeof num,"%c %d","RGB"[j],v);
+   label(b,9,86+39*j,num,focus==j+4?GREEN:WHITE,0,68);
+   progressBar(b,72,93+39*j,230,230*v/255);
+  }
+  rect(b,8,194,304,10,accents[4]);
+  label(b,10,212,"B   Indietro",GRAY,0,305);
  }else if(panel==PLAN){
   label(t,16,92,"Coda locale",GREEN,1,385);
   if(drafts)rawLabel(t,16,119,draft[focus].title,WHITE,1,388);
@@ -118,13 +163,13 @@ static void extraDraw(void){
   int pitch=panel==MANAGE?39:33;
   for(int i=0;i<(cfg?12:edit?6:12);i++){
    char str[48];snprintf(str,sizeof str,"%s%s",tr(cfg?settings[i]:edit?manage[i]:actions[i]),cfg&&i<6?(options[i]?" ON":" OFF"):"");
-   if(cfg&&i==8)snprintf(str,sizeof str,"%s %s",tr("Tema"),(const char*[]){"Mint","Ocean","Iris","Amber"}[theme]);
+   if(cfg&&i==8)snprintf(str,sizeof str,"%s %s",tr("Tema"),(const char*[]){"Mint","Ocean","Iris","Amber","RGB"}[theme]);
    if(cfg&&i==10)snprintf(str,sizeof str,"%s %s",tr("Notte"),autoNight?"AUTO":"OFF");
    if(cfg&&i==9)snprintf(str,sizeof str,"%s %s",tr("Animazioni"),motion?"ON":"OFF");
    box(b,5+(i%2)*157,9+(i/2)*pitch,152,pitch-4,str,i==focus);
   }
  }
- if(panel==TOOLS||panel==EQ||panel==CHOOSE||panel==CONFIG||panel==MANAGE)label(b,14,214,"B   Indietro",GRAY,0,305);
+ if(panel==TOOLS||panel==EQ||panel==CHOOSE||panel==CONFIG||panel==MANAGE)label(b,14,214,panel==CONFIG?"B   Indietro          R   Extra":"B   Indietro",GRAY,0,305);
  flushUI();
 }
 static void editTrack(int id){
@@ -171,15 +216,43 @@ static void playlistAction(int action){
 static void extraInput(u32 k){
  touchPosition p={0};if(k&KEY_TOUCH)hidTouchRead(&p);
  int x=p.px,y=p.py;bool tap=k&KEY_TOUCH;
+ if(panel==CONFIG&&((k&KEY_R)||(tap&&y>=208&&x>=150))){panel=MORE_OPTIONS;focus=0;return;}
+ if(panel==MORE_OPTIONS){
+  if((k&(KEY_B|KEY_L|KEY_SELECT))||(tap&&y>=208)){panel=CONFIG;focus=0;return;}
+  if(k&KEY_UP){focus=(focus+6)%7;return;}
+  if(k&KEY_DOWN){focus=(focus+1)%7;return;}
+  if(tap){
+   if(y<6||y>=195)return;
+   focus=y<78?2*((y-6)/36)+(x>=160):4+(y-78)/39;
+  }
+  if(focus<4){
+   if(!(k&KEY_A)&&!tap)return;
+   if(!focus)keepAwake=!keepAwake;
+   else if(focus==1)fetchLrc=!fetchLrc;
+   else if(focus==2)notifications=!notifications;
+   else{changeTimer(false);return;}
+  }else{
+   int shift=16-(focus-4)*8;
+   int v=(accents[4]>>shift)&255;
+   if(tap)v=(x-72)*255/230;
+   else if(k&KEY_RIGHT)v+=8;
+   else if(k&KEY_LEFT)v-=8;
+   else return;
+   if(v<0)v=0;
+   if(v>255)v=255;
+   accents[4]=(accents[4]&~(255u<<shift))|((unsigned)v<<shift);theme=4;
+  }
+  writeOptions();return;
+ }
  if(panel==NEWS){
   if((k&(KEY_A|KEY_B))||(tap&&y>=181)){
-   FILE *f=fopen(SEEN,"wb");if(f){fwrite("1.0.0",1,5,f);fclose(f);}
+   FILE *f=fopen(SEEN,"wb");if(f){fwrite("1.1.0",1,5,f);fclose(f);}
    panel=BASIC;focus=0;
   }
   return;
  }
  if((k&(KEY_B|KEY_SELECT))||(tap&&((panel==LOCAL&&y<35&&x>=224)||(panel==VERSES&&y>=180)||((panel==CONFIG||panel==TOOLS||panel==EQ||panel==MANAGE||panel==CHOOSE)&&y>=208)))){
-  if(panel==LOCAL){mpStop();linkedId[0]=0;}
+  if(panel==LOCAL){if(timerMP3)timerIndex=deadline=0;mpStop();linkedId[0]=0;}
   if(panel==UPDATE_CIA)discardUpdate();
   panel=panel==EQ&&fromMusic?LOCAL:panel==CONFIG||panel==MANAGE||panel==EQ?TOOLS:BASIC;focus=0;return;
  }
@@ -205,6 +278,7 @@ static void extraInput(u32 k){
   return;
  }
  if(panel==LOCAL){
+  if(k&KEY_Y){changeTimer(true);return;}
   if(k&KEY_X){fromMusic=true;focus=0;panel=EQ;return;}
   if(!fileCount)return;
   if(k&KEY_UP)cursor=(cursor+fileCount-1)%fileCount;
@@ -267,7 +341,7 @@ static void extraInput(u32 k){
  if(panel==CONFIG){
   if(focus==11)panel=NEWS;
   else if(focus==10){autoNight=!autoNight;writeOptions();}
-  else if(focus==8){theme=(theme+1)%4;writeOptions();}
+  else if(focus==8){theme=(theme+1)%5;writeOptions();}
   else if(focus==9){motion=!motion;writeOptions();}
   else if(focus<6){options[focus]^=1;writeOptions();}
   else{waitUI("Controllo versione...");checkRelease(message);if(focus==7&&newer&&prepareUpdate())panel=UPDATE_CIA;}

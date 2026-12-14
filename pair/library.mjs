@@ -183,6 +183,14 @@ export function library(dir,request){
     const p=await api('artists/'+arg+'/albums?include_groups=album,single&'+params);
     rows=p.items.map(x=>({type:'album',id:x.id,title:x.name,subtitle:x.release_date,images:x.images}));
     more=!!p.next;
+   }else if(cmd==='profile'){
+    const p=await api('me');
+    const count=async path=>{
+     try{const result=await api(path+'?limit=1');return Number.isInteger(result.total)?result.total:'-'}
+     catch(e){if(e.status===403||e.status===404)return '-';throw e}
+    };
+    const [likes,lists]=await Promise.all([count('me/tracks'),count('me/playlists')]);
+    rows=[{type:'user',id:p.id,title:p.display_name||p.id,subtitle:'Like '+likes+' / Playlist '+lists,images:p.images}];
    }else if(cmd==='me'){
     const p=await api('me');
     rows=[{type:'user',id:p.id,title:p.display_name||p.id,subtitle:'Profilo Spotify',images:p.images}];

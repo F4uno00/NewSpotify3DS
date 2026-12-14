@@ -107,6 +107,17 @@ int main(void){
   night=autoNight&&(hour>=21||hour<7);
   u32 k=hidKeysDown();
   if(k&KEY_START)break;
+  if(!demo&&unlocked&&panel==BASIC&&view==NOW&&!recalling&&!showLink){
+   if(hidKeysHeld()&KEY_TOUCH){
+    touchPosition p;hidTouchRead(&p);
+    if((k&KEY_TOUCH)&&p.py>=53&&p.py<118)dragging=p.py<76?1:2;
+    if(dragging){dragX=p.px;k=0;}
+   }else if(dragging){
+    int bar=dragging;dragging=0;playerTouch(dragX,bar==1?62:94);frame=0;
+   }
+  }else dragging=0;
+  if(!unlocked){deadline=0;timerIndex=0;}
+  playbackPolicy();
   if(!demo){
    if(!unlocked)panel=BASIC;
    if(panel!=BASIC){
@@ -124,13 +135,13 @@ int main(void){
     }
     if(unlocked&&!confirmLogout&&!recalling&&((k&KEY_SELECT)||menuTap)){panel=TOOLS;focus=0;showLink=false;}
     else if(k)onlineInput(k);
-    else if(options[3])autoSync();
+    else if(options[3]&&!dragging)autoSync();
    }
    if(!unlocked)panel=BASIC;
    if(unlocked&&!welcomeChecked)openNews();
    if(unlocked&&!updateChecked&&options[2])checkRelease(message);
    if(!demo){
-    if(k||frame++%(lowPower()?30:running?5:10)==0){if(panel==BASIC)onlineDraw();else extraDraw();}
+    if(k||frame++%(dragging?2:lowPower()?30:running?5:10)==0){if(panel==BASIC)onlineDraw();else extraDraw();}
     gspWaitForVBlank();continue;
    }
    k=0;
@@ -149,13 +160,14 @@ int main(void){
   if(!demo){onlineDraw();continue;}
   if(R_FAILED(error)){
    consoleInit(GFX_TOP,NULL);
-   printf("NewSpotify3DS 1.0.0\nAudio DSP non disponibile: %08lX\nSTART: esci\n",(unsigned long)error);
+   printf("NewSpotify3DS 1.1.0\nAudio DSP non disponibile: %08lX\nSTART: esci\n",(unsigned long)error);
    while(aptMainLoop()){hidScanInput();if(hidKeysDown()&KEY_START)break;gspWaitForVBlank();}
    break;
   }
   if(k||frame++%(lowPower()?12:4)==0)draw();
   gspWaitForVBlank();
  }
+ if(heldAwake)aptSetSleepAllowed(true);
  discardUpdate();mpStop();
  if(samples)linearFree(samples);
  if(ptmReady)ptmuExit();

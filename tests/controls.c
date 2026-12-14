@@ -26,6 +26,7 @@ static touchPosition touch;
 #define startPair()
 #define remove(...) 0
 #define motion 1
+#define notifications 1
 #define lowPower() 0
 #define tr(s) (s)
 #define label(...)
@@ -67,6 +68,8 @@ int main(void){
  strcpy(token,"unit");
  assert(loadView(HOME,0)&&unlocked);
  onlineDraw();
+ touch=(touchPosition){262,83};onlineInput(KEY_TOUCH);assert(indexOnPage==2);
+ trackChange("aaaaaaaaaaaaaaaaaaaaaa");trackChange("bbbbbbbbbbbbbbbbbbbbbb");assert(toastUntil>tick);
  onlineInput(KEY_R);assert(view==FIND&&calls==1);
  onlineInput(KEY_R);assert(view==NOW&&!strcmp(last,"player"));
  onlineDraw();assert(progress()==2000&&volume==45);
@@ -75,10 +78,10 @@ int main(void){
  onlineInput(KEY_UP);assert(requested==50);onlineInput(KEY_DOWN);assert(requested==40);
  tick=5000;assert(progress()==7000);
  tick=16000;autoSync();assert(progress()==2000);
- onlineInput(KEY_R);assert(view==PROFILE&&!strcmp(last,"me"));
+ onlineInput(KEY_R);assert(view==PROFILE&&!strcmp(last,"profile"));
  onlineDraw();
  onlineInput(KEY_R);assert(view==HOME&&!strcmp(last,"picks"));
- onlineInput(KEY_L);assert(view==PROFILE&&!strcmp(last,"me"));
+ onlineInput(KEY_L);assert(view==PROFILE&&!strcmp(last,"profile"));
  onlineInput(KEY_R);onlineInput(KEY_RIGHT);assert(offsetPage==3);
  onlineInput(KEY_LEFT);assert(offsetPage==0);
  onlineInput(KEY_ZL);assert(!strcmp(last,"previous"));

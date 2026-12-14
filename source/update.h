@@ -11,7 +11,7 @@ static unsigned le32(const u8 *p){
 static void discardUpdate(void){free(pending);pending=NULL;pendingSize=0;}
 static bool verifyBuild(const u8 *buf,size_t len){
  // Signature over the 8-byte release header and CIA, with a fixed key for this application.
- if(len<0x4000||memcmp(buf,"NS3D",4)||le32(buf+4)<=1000000)return false;
+ if(len<0x4000||memcmp(buf,"NS3D",4)||le32(buf+4)<=1001000)return false;
  mbedtls_pk_context pk;mbedtls_pk_init(&pk);
  u8 digest[32];
  bool ok=!mbedtls_pk_parse_public_key(&pk,releasePublicKey,sizeof releasePublicKey)
@@ -33,12 +33,12 @@ static bool verifyBuild(const u8 *buf,size_t len){
 }
 static bool prepareUpdate(void){
  discardUpdate();
- waitUI("Verifica firma...");
+ waitUI("Download...");
  pending=malloc(BUILD_LIMIT);
  if(!pending){strcpy(versionNote,"Memoria insufficiente");return false;}
  updateBuffer=pending;
  long code=postPair(BASE "build","");
- updateBuffer=NULL;
+ updateBuffer=NULL;waitUI("Verifica firma...");
  if(code!=200||!verifyBuild(pending,received)){
   discardUpdate();strcpy(versionNote,"Aggiornamento non verificato");return false;
  }
@@ -55,11 +55,12 @@ static void installUpdate(void){
   Handle handle;
   rc=AM_StartCiaInstall(MEDIATYPE_SD,&handle);
   if(R_SUCCEEDED(rc)){
+   lastPercent=-1;transferUI("Installazione",0);
    for(size_t n=0;n<pendingSize;){
     u32 count=pendingSize-n>65536?65536:pendingSize-n,done=0;
     rc=FSFILE_Write(handle,&done,n,pending+8+n,count,0);
     if(R_FAILED(rc)||done!=count){if(!R_FAILED(rc))rc=-1;break;}
-    n+=done;
+    n+=done;transferUI("Installazione",(int)(n*99/pendingSize));
    }
    if(R_SUCCEEDED(rc))rc=AM_FinishCiaInstall(handle);
    else AM_CancelCIAInstall(handle);
@@ -67,6 +68,6 @@ static void installUpdate(void){
   amExit();
  }
  discardUpdate();
- if(R_SUCCEEDED(rc)){restartRequired=true;strcpy(versionNote,"Aggiornato. Riavvia l'app");}
+ if(R_SUCCEEDED(rc)){transferUI("Installazione",100);restartRequired=true;strcpy(versionNote,"Aggiornato. Riavvia l'app");}
  else snprintf(versionNote,sizeof versionNote,tr("FBI / errore %08lX"),(unsigned long)rc);
 }

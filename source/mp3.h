@@ -39,6 +39,25 @@ static void mpStop(void){
  currentFile=-1;mpTime=mpLength=0;lineCount=0;
  memset(buffers,0,sizeof buffers);
 }
+#ifdef NS_DEVICE
+static void localLyrics(const char *audioPath,const char *path){
+ static u8 head[65536];
+ FILE *f=fopen(path,"rb");if(f){fclose(f);return;}
+ f=fopen(audioPath,"rb");if(!f)return;
+ size_t n=fread(head,1,sizeof head,f);fclose(f);
+ u8 digest[32];char key[65];
+ if(!n||mbedtls_md(mbedtls_md_info_from_type(MBEDTLS_MD_SHA256),head,n,digest))return;
+ for(int i=0;i<32;i++)snprintf(key+i*2,3,"%02x",digest[i]);
+ waitUI("Download LRC...");
+ if(postPair(BASE "lyrics",key)!=200||!received||received>65536||memchr(reply,0,received))return;
+ char tmp[310];snprintf(tmp,sizeof tmp,"%s.part",path);
+ f=fopen(tmp,"wb");if(!f)return;
+ bool ok=fwrite(reply,1,received,f)==received;
+ if(fclose(f)||!ok){remove(tmp);return;}
+ readLrc(tmp);
+ if(!lineCount||rename(tmp,path))remove(tmp);
+}
+#endif
 static void mpPlay(int id){
  if(!fileCount)return;
  mpStop();
@@ -56,7 +75,10 @@ static void mpPlay(int id){
  ndspChnSetFormat(1,decoder.channels==2?NDSP_FORMAT_STEREO_PCM16:NDSP_FORMAT_MONO_PCM16);
  if(decoder.totalPCMFrameCount!=DRMP3_UINT64_MAX)
   mpLength=decoder.totalPCMFrameCount*1000ULL/decoder.sampleRate;
- strcpy(path+strlen(path)-3,"lrc");readLrc(path);
+ char words[300];strcpy(words,path);strcpy(words+strlen(words)-3,"lrc");readLrc(words);
+#ifdef NS_DEVICE
+ if(fetchLrc&&options[1]&&!lineCount)localLyrics(path,words);
+#endif
  resetEQ();decoded=producer=0;currentFile=id;mpActive=true;mpStatus[0]=0;
 }
 static void mpPump(void){

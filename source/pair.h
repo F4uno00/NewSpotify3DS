@@ -6,6 +6,22 @@ static char ticket[53],statusLine[48],reply[122880];
 #define BUILD_LIMIT (8*1024*1024)
 static u8 *updateBuffer;
 static size_t received;
+static int lastPercent;
+static void transferUI(const char *name,int pct){
+ if(pct==lastPercent)return;
+ lastPercent=pct;
+ u8 *b=gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,NULL,NULL);
+ rect(b,0,0,320,240,INK);
+ char line[52];snprintf(line,sizeof line,"%s   %d%%",tr(name),pct);
+ label(b,20,83,line,WHITE,1,310);
+ rect(b,20,123,280,8,GRAY);rect(b,20,123,280*pct/100,8,GREEN);
+ label(b,20,152,"Non spegnere",GRAY,0,310);
+ gfxFlushBuffers();gfxSwapBuffers();
+}
+static int downloadProgress(void *ctx,curl_off_t total,curl_off_t now,curl_off_t upTotal,curl_off_t upNow){
+ if(total>0&&now>=0&&now<=total&&total<=BUILD_LIMIT)transferUI("Download",(int)(now*100/total));
+ return 0;
+}
 static size_t collect(char *s,size_t size,size_t count,void *user){
  size_t len=size*count;
  if(updateBuffer){
@@ -33,6 +49,11 @@ static long postPair(const char *url,const char *body){
  if(curl_global_init(CURL_GLOBAL_DEFAULT)==CURLE_OK){
   CURL *c=curl_easy_init();
   if(c){
+   if(updateBuffer){
+    lastPercent=-1;
+    curl_easy_setopt(c,CURLOPT_NOPROGRESS,0L);
+    curl_easy_setopt(c,CURLOPT_XFERINFOFUNCTION,downloadProgress);
+   }
    curl_easy_setopt(c,CURLOPT_URL,url);
    curl_easy_setopt(c,CURLOPT_POSTFIELDS,body);
    curl_easy_setopt(c,CURLOPT_CAINFO,TRUST);
