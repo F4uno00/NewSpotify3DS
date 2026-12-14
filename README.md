@@ -4,28 +4,30 @@ Prototipo per Nintendo 3DS e 2DS. La build alpha è stata compilata con successo
 
 ## Installazione con QR e FBI
 
-Servono FBI sulla console e un PC Windows con Python 3. Collega entrambi alla stessa rete domestica fidata.
+Bastano la console con FBI e una connessione Internet. Puoi visualizzare questa pagina anche sul telefono.
 
-1. Accedi a GitHub sul PC, apri [NewSpotify3DS-FBI.zip](install/NewSpotify3DS-FBI.zip) e premi **Download raw file**.
-2. Estrai tutto lo ZIP, avvia **Installa.cmd** e lascia aperta la finestra. Se Windows chiede l’accesso alla rete, autorizza solo le reti private.
-3. Sulla console apri **FBI → Remote Install → Scan QR Code** e inquadra il QR mostrato dal PC.
-4. Conferma con **A**, attendi il messaggio di installazione completata in FBI e torna al menu HOME.
+1. Apri **FBI → Remote Install → Scan QR Code** sulla console.
+2. Inquadra il codice qui sotto. Se necessario, tocca l’immagine per ingrandirla.
+3. Controlla che il link punti a **raw.githubusercontent.com/F4uno00/NewSpotify3DS/** e conferma con **A**.
+4. Attendi la conferma di FBI e torna al menu HOME.
 
-### QR per la rete locale
+![Installa NewSpotify3DS alpha con FBI](docs/FBI.png)
 
-Usa il QR qui sotto **solo se la finestra di Installa.cmd mostra esattamente** `http://192.168.1.60:8765/NewSpotify3DS.cia`. Se cambia l’indirizzo o la porta, usa il QR che si apre sul PC.
+[Scarica direttamente NewSpotify3DS.cia](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/9e61c8e064ce7c8c160a7cbf6990e728cfe56002/install/NewSpotify3DS.cia)
 
-![QR FBI per il PC locale sulla porta 8765](docs/FBI.png)
-
-Il QR punta al PC. FBI non può scaricare direttamente da questo repository privato. Mentre il programma è aperto, altri dispositivi sulla rete possono scaricare il CIA senza autenticazione. Il server si chiude dopo un trasferimento. Per riprovare riapri **Installa.cmd**. Per interrompere premi **Ctrl+C**.
+Il QR punta alla versione alpha indicata in fondo alla pagina. Se FBI non riesce a scaricarla via HTTPS, usa la scheda SD oppure il trasferimento locale.
 
 ## Installazione senza QR tramite scheda SD
 
-1. Sul PC apri [NewSpotify3DS.cia](install/NewSpotify3DS.cia) e premi **Download raw file**.
+1. Sul PC scarica [NewSpotify3DS.cia](https://raw.githubusercontent.com/F4uno00/NewSpotify3DS/9e61c8e064ce7c8c160a7cbf6990e728cfe56002/install/NewSpotify3DS.cia).
 2. Spegni la console, inserisci la SD o microSD nel PC e copia il file in **/cias/**. Crea la cartella se manca.
 3. Espelli la scheda, reinseriscila nella console e accendila.
 4. Apri **FBI → SD → cias → NewSpotify3DS.cia → Install CIA** e conferma con **A**.
 5. Attendi la conferma di FBI e torna al menu HOME. Se compare un pacchetto regalo, aprilo.
+
+## QR alternativo sulla rete locale
+
+Su un PC Windows con Python 3 scarica [NewSpotify3DS-FBI.zip](install/NewSpotify3DS-FBI.zip) con **Download raw file** ed estrailo. Collega PC e console alla stessa rete fidata, avvia **Installa.cmd** e scansiona con FBI il QR che appare sul PC. Il server locale permette ai dispositivi in rete di scaricare il CIA e si chiude dopo un trasferimento. Per interromperlo premi **Ctrl+C**.
 
 ## Versione inclusa
 
