@@ -86,10 +86,19 @@ export function library(dir,request){
     else await api('me/library?uris='+uri,cmd==='save'?'PUT':'DELETE');
     return 'OK';
    }
-   if(['volume','shuffle','repeat','seek','transfer'].includes(cmd)){
-    if(cmd==='transfer'){
+   if(cmd==='ordered'||cmd==='random'){
+    if(!idOK(arg))fail(400);
+    const mixed=cmd==='random';
+    await api('me/player/shuffle?state='+mixed,'PUT');
+    const data={context_uri:'spotify:playlist:'+arg};
+    if(!mixed)data.offset={position:0};
+    await api('me/player/play','PUT',data);
+    return 'OK';
+   }
+   if(['volume','shuffle','repeat','seek','transfer','resumeon'].includes(cmd)){
+    if(cmd==='transfer'||cmd==='resumeon'){
      if(!/^[a-zA-Z0-9._:-]{1,96}$/.test(arg))fail(400);
-     await api('me/player','PUT',{device_ids:[arg]});
+     await api('me/player','PUT',cmd==='resumeon'?{device_ids:[arg],play:true}:{device_ids:[arg]});
     }else{
      const options={
       volume:[/^(100|[1-9]?[0-9])$/,'volume_percent'],
@@ -168,7 +177,7 @@ export function library(dir,request){
     rows=p.items.map(track);more=!!p.next;
    }else if(cmd==='devices'){
     const p=await api('me/player/devices');
-    rows=p.devices.slice(offset,offset+3).map(d=>({type:'device',title:d.name,subtitle:d.is_restricted?'Limitato':d.is_active?'Attivo':d.type,device:d.is_restricted?'':d.id}));
+    rows=p.devices.slice(offset,offset+3).map(d=>({type:'device',title:d.name,subtitle:[d.is_restricted?'Locked':d.is_active?'ON':'',d.type,d.supports_volume===false?'':Number.isInteger(d.volume_percent)?d.volume_percent+'%':''].filter(Boolean).join(' / '),device:d.is_restricted?'':d.id}));
     more=p.devices.length>offset+3;
    }else if(cmd==='home'){
     const p=await api('me/playlists?'+params);total=p.total||0;

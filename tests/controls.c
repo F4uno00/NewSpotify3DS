@@ -18,6 +18,7 @@ static unsigned long long tick;
 #define gfxSwapBuffers()
 #define gspWaitForVBlank()
 #define swkbdInit(...)
+#define swkbdSetInitialText(...)
 #define swkbdSetHintText(...)
 #define swkbdInputText(...) 0
 static touchPosition touch;
@@ -28,7 +29,7 @@ static touchPosition touch;
 #define remove(...) 0
 #define motion 1
 #define movingTitle(...)
-static u8 savedShelf;
+static u8 savedShelf,order[]={0,1,2,3,4,5};
 #define writeOptions() ((void)0)
 #define notifications 1
 #define lowPower() 0
@@ -120,6 +121,9 @@ int main(void){
  onlineInput(KEY_R);onlineInput(KEY_L);assert(view==ALBUMS);
  onlineInput(KEY_RIGHT);assert(view==HOME);
  onlineInput(KEY_RIGHT);assert(view==PINS&&!itemCount);onlineInput(KEY_LEFT);assert(view==HOME);
+ order[1]=2;order[2]=1;onlineInput(KEY_RIGHT);assert(view==HISTORY);
+ onlineInput(KEY_LEFT);assert(view==HOME);order[1]=1;order[2]=2;
+ strcpy(cards[0].id,"abcdefghijklmnopqrstuv");cards[0].play=1;tapShelf(218,80);assert(!strcmp(last,"save"));
  onlineInput(KEY_ZL);assert(!strcmp(last,"previous"));
  onlineInput(KEY_ZR);assert(!strcmp(last,"next"));
  for(int i=0;i<6;i++){assert(loadView(shelves[i],0));onlineDraw();}
@@ -132,7 +136,9 @@ int main(void){
  tick+=90000;autoSync();assert(view==PINS&&!itemCount&&!strcmp(miniTitle,"Playing"));
  strcpy(term,"test");rememberQuery();strcpy(term,"other");rememberQuery();strcpy(term,"test");rememberQuery();
  assert(!strcmp(personal.recent[0],"test")&&!strcmp(personal.recent[1],"other")&&!personal.recent[2][0]);
- onlineInput(KEY_Y);assert(recalling);onlineDraw();onlineInput(KEY_X);assert(!recalling&&!personal.recent[0][0]);
+ onlineInput(KEY_Y);assert(recalling);onlineDraw();
+ onlineInput(KEY_DOWN);onlineInput(KEY_SELECT);assert(!strcmp(personal.recent[0],"other")&&!personal.recent[1][0]);
+ onlineInput(KEY_X);assert(!recalling&&!personal.recent[0][0]);
  strcpy(term,"test");
  for(int i=0;i<4;i++){assert(loadView(filters[i],0));assert(filter==i);onlineDraw();}
  assert(loadView(ARTISTS,0));strcpy(cards[0].id,"abc");activate();assert(view==ARTIST);

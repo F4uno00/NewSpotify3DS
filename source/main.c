@@ -87,20 +87,27 @@ int main(void){
   hidScanInput();
   u32 keys=hidKeysDown();
   if(keys&KEY_START){gfxExit();return 0;}
+  if((keys|hidKeysHeld())&KEY_B){offline=true;break;}
   if(keys&(KEY_A|KEY_TOUCH))break;
   if(i<2){
    memcpy(gfxGetFramebuffer(GFX_TOP,GFX_LEFT,NULL,NULL),screens+3*720*720,400*720);
    memset(gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,NULL,NULL),0,320*720);
+   label(gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,NULL,NULL),72,109,"B   MP3 offline",GREEN,1,314);
    gfxFlushBuffers();
    gfxSwapBuffers();
   }
   gspWaitForVBlank();
  }
  prefsLoad();
- onlineInit();
  loadPrefs();
- readPersonal();
- if(unlocked&&shelves[savedShelf]==PINS)openPins();
+ bool bootSkipped=offline;
+ if(offline){panel=LOCAL;scanMusic();}
+ else{
+  if(options[2])checkRelease(message);
+  onlineInit();readPersonal();
+  if(unlocked&&shelves[savedShelf]==PINS)openPins();
+  if(newer)strcpy(message,versionNote);
+ }
  unsigned frame=0;
  bool touchingList=false,moved=false;
  int anchor=0,downX=0,downY=0;
@@ -153,12 +160,23 @@ int main(void){
     int bar=dragging;dragging=0;playerTouch(dragX,bar==1?62:94);frame=0;
    }
   }else dragging=0;
-  if(!unlocked){deadline=0;timerIndex=0;}
+  if(!unlocked&&!offline){deadline=0;timerIndex=0;}
   playbackPolicy();
   if(!demo){
-   if(!unlocked)panel=BASIC;
+   if(!unlocked&&!offline)panel=BASIC;
+   bool offlineTap=false;
+   if(!unlocked&&!offline&&(k&KEY_TOUCH)){
+    touchPosition p;hidTouchRead(&p);offlineTap=p.px>=170&&p.py>=140&&p.py<183;
+   }
+   if(!unlocked&&!offline&&((k&KEY_B)||offlineTap)){
+    offline=true;panel=LOCAL;scanMusic();k=0;frame=0;
+   }
    if(panel!=BASIC){
     if(k)extraInput(k);
+    if(offline&&panel==BASIC){
+     offline=false;
+     if(bootSkipped)strcpy(statusLine,"A   Connetti");
+    }
     if(restartRequired)break;
     if(panel==LOCAL||panel==EQ)mpPump();
     if(panel==VERSES){
@@ -171,14 +189,20 @@ int main(void){
      touchPosition p;hidTouchRead(&p);menuTap=p.px>=177&&p.py>=40&&p.py<72;
     }
     if(unlocked&&!confirmLogout&&!recalling&&((k&KEY_SELECT)||menuTap)){panel=TOOLS;focus=0;showLink=false;}
-    else if(k)onlineInput(k);
+    else if(bootSkipped&&!unlocked&&(k&(KEY_A|KEY_X|KEY_Y|KEY_TOUCH))){
+     bootSkipped=false;
+     if(options[2])checkRelease(message);
+     onlineInit();readPersonal();
+     if(unlocked&&shelves[savedShelf]==PINS)openPins();
+     if(newer)strcpy(message,versionNote);
+    }else if(k)onlineInput(k);
     else if(options[3]&&!dragging&&!touchingList)autoSync();
    }
-   if(!unlocked)panel=BASIC;
+   if(!unlocked&&!offline)panel=BASIC;
    if(unlocked&&!welcomeChecked)openNews();
    if(unlocked&&!updateChecked&&options[2])checkRelease(message);
    if(!demo){
-    if(k||(slideDirection&&panel==BASIC)||frame++%(dragging?2:lowPower()?30:marqueeActive&&panel==BASIC?3:running?5:10)==0){if(panel==BASIC)onlineDraw();else extraDraw();}
+    if(k||(slideDirection&&panel==BASIC)||frame++%(panel==LOCAL&&mpActive&&!mpPaused&&visual&&!lowPower()?3:dragging?2:lowPower()?30:marqueeActive&&panel==BASIC?3:running?5:10)==0){if(panel==BASIC)onlineDraw();else extraDraw();}
     gspWaitForVBlank();continue;
    }
    k=0;
@@ -197,7 +221,7 @@ int main(void){
   if(!demo){onlineDraw();continue;}
   if(R_FAILED(error)){
    consoleInit(GFX_TOP,NULL);
-   printf("NewSpotify3DS 1.3.0\nAudio DSP non disponibile: %08lX\nSTART: esci\n",(unsigned long)error);
+   printf("NewSpotify3DS 1.4.0\nAudio DSP non disponibile: %08lX\nSTART: esci\n",(unsigned long)error);
    while(aptMainLoop()){hidScanInput();if(hidKeysDown()&KEY_START)break;gspWaitForVBlank();}
    break;
   }

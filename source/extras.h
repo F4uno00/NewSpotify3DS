@@ -1,11 +1,11 @@
 #pragma once
 #include "mp3.h"
-enum { BASIC, TOOLS, CONFIG, LOCAL, VERSES, ASK_REMOVE, EQ, MANAGE, CHOOSE, DROP, UPDATE_CIA, ADD_TRACK, PLAN, NEWS, MORE_OPTIONS };
+enum { BASIC, TOOLS, CONFIG, LOCAL, VERSES, ASK_REMOVE, EQ, MANAGE, CHOOSE, DROP, UPDATE_CIA, ADD_TRACK, PLAN, NEWS, MORE_OPTIONS, ARRANGE };
 static int panel,focus;
-static bool fromMusic;
+static bool fromMusic,visual=true;
 static char selectedSong[23];
 static const char *actions[]={"Coda Spotify","Aggiungi in coda","Salva nei preferiti","Togli dai preferiti","Testi Connect","MP3 dalla SD","Impostazioni","Demo locale","Playlist","Equalizzatore","Prepara brano","Coda locale"};
-static const char *manage[]={"Crea privata","Rinomina","Aggiungi brano","Rimuovi brano","Fissa / togli","Fissate"};
+static const char *manage[]={"Crea privata","Rinomina","Aggiungi brano","Rimuovi brano","Fissa / togli","Fissate","In ordine","Casuale"};
 static const char *settings[]={"Sfondo","Testi MP3","Avvisi","Sync Connect","English","Eco","Verifica","Installa CIA","Tema","Animazioni","Notte","Novita"};
 static bool welcomeChecked;
 static int timerIndex;
@@ -36,7 +36,7 @@ static void timerLabel(char *text){
 static void openNews(void){
  welcomeChecked=true;
  FILE *f=fopen(SEEN,"rb");
- if(f){char v[6]={0};size_t n=fread(v,1,5,f);fclose(f);if(n==5&&!strcmp(v,"1.3.0"))return;}
+ if(f){char v[6]={0};size_t n=fread(v,1,5,f);fclose(f);if(n==5&&!strcmp(v,"1.4.0"))return;}
  panel=NEWS;
 }
 static char linkedId[23];
@@ -69,10 +69,21 @@ static void syncedText(void){
 }
 static void musicDraw(u8 *t,u8 *b){
  char str[72],stamp[16],length[16];clockText(stamp,mpTime);clockText(length,mpLength);
- label(t,18,11,"MP3    /    X   EQ",GREEN,1,292);
+ label(t,18,11,offline?"Offline   X EQ   R Wave":"MP3   X EQ   R Wave",GREEN,1,292);
  label(t,18,47,mpActive?files[currentFile]:fileCount?files[cursor]:"/music/",WHITE,1,387);
- if(mpActive&&lineCount&&options[1])showText(t,mpTime);
+ if(mpActive&&visual){
+  for(int j=0;j<32;j++){
+   int h=2+levels[j]*84/128;
+   rect(t,12+12*j,131-h/2,8,h,mpPaused?GRAY:GREEN);
+   rect(t,12+12*j,127-h/2,8,2,WHITE);
+  }
+  if(mpPaused)label(t,150,184,"In pausa",WHITE,0,295);
+ }else if(mpActive&&lineCount&&options[1])showText(t,mpTime);
  else label(t,18,112,*mpStatus?mpStatus:mpPaused?"In pausa":mpActive?"Riproduzione locale":"A   Riproduci",GRAY,1,392);
+ if(mpActive&&mpLength){
+  u32 progressPx=mpTime<mpLength?(unsigned long long)mpTime*360/mpLength:360;
+  progressBar(t,20,205,360,progressPx);
+ }
  snprintf(str,sizeof str,"%s   /   %s",stamp,mpLength?length:"--:--");
  label(t,17,213,str,GREEN,0,160);
  char timer[40];timerLabel(timer);
@@ -80,7 +91,10 @@ static void musicDraw(u8 *t,u8 *b){
  snprintf(str,sizeof str,tr("Musica    %d / %d"),fileCount?cursor+1:0,fileCount);
  label(b,13,7,str,WHITE,1,227);label(b,235,10,"B   Esci",GRAY,0,317);
  int base=(cursor/4)*4;
- for(int k=0;k<4&&base+k<fileCount;k++)box(b,7,36+k*38,306,35,files[base+k],cursor==base+k);
+ for(int k=0;k<4&&base+k<fileCount;k++){
+  box(b,7,36+k*38,306,35,files[base+k],cursor==base+k);
+  if(mpActive&&base+k==currentFile)rect(b,2,43+k*38,3,21,GREEN);
+ }
  box(b,6,195,81,39,"ZL  Prec.",false);
  box(b,93,195,133,39,mpActive&&!mpPaused?"A   Pausa":"A   Play",true);
  box(b,232,195,82,39,"ZR  Succ.",false);
@@ -90,16 +104,22 @@ static void extraDraw(void){
  backdrop(t,itemCount&&cards[indexOnPage].art?cards[indexOnPage].pixels:NULL);
  rect(b,0,0,320,240,INK);statusBar(t);
  if(panel==LOCAL){musicDraw(t,b);flushUI();return;}
- label(t,16,11,"NewSpotify 3DS   /   1.3.0",GREEN,1,290);
+ label(t,16,11,"NewSpotify 3DS   /   1.4.0",GREEN,1,290);
  label(t,16,46,itemCount?cards[indexOnPage].title:"Spotify",WHITE,1,392);
- if(panel==NEWS){
-  label(t,16,92,"Novita   /   1.3.0",GREEN,1,390);
-  label(t,16,130,"Home   /   Circle Pad",WHITE,1,390);
-  label(t,16,164,"L/R   Menu      ZL/ZR   Brano",GRAY,0,390);
-  label(b,14,18,"Circle Pad   /   Su e giu",WHITE,1,310);
-  label(b,14,57,"Sinistra/Destra   Categoria",WHITE,0,310);
-  label(b,14,94,"Copertine e titoli scorrevoli",GREEN,0,310);
-  label(b,14,131,"Home ricorda la categoria",WHITE,0,310);
+ if(panel==ARRANGE){
+  label(t,16,104,"Home   /   Ordine",GREEN,1,389);
+  label(t,16,138,"Sinistra e destra per spostare",GRAY,0,390);
+  label(t,16,168,"X   Ripristina",GRAY,0,390);
+  for(int j=0;j<6;j++)box(b,8,6+j*33,304,30,shelfNames[order[j]],j==focus);
+  label(b,12,212,"B   Indietro",GRAY,0,308);
+ }else if(panel==NEWS){
+  label(t,16,92,"Novita   /   1.4.0",GREEN,1,390);
+  label(t,16,130,"B   MP3 offline",WHITE,1,390);
+  label(t,16,164,"MP3   R Wave   /   X EQ",GRAY,0,390);
+  label(b,14,18,"Impostazioni > L   Home",WHITE,1,310);
+  label(b,14,57,"Playlist in ordine o casuali",WHITE,0,310);
+  label(b,14,94,"Tocca il cuore per salvare",GREEN,0,310);
+  label(b,14,131,"Dispositivi   X   Avvia",WHITE,0,310);
   box(b,10,181,300,46,"A   Continua",true);
  }else if(panel==MORE_OPTIONS){
   label(t,16,100,"MP3 / Timer / RGB",GREEN,1,380);
@@ -144,12 +164,13 @@ static void extraDraw(void){
   label(b,12,68,panel==DROP?heading:panel==UPDATE_CIA?"Non spegnere durante la scrittura":itemCount?cards[indexOnPage].title:"",GRAY,0,311);
   box(b,10,100,145,48,"A   OK",true);box(b,161,100,149,48,"B   Annulla",false);
  }else if(panel==EQ){
-  label(t,16,112,"MP3   /   EQ",GREEN,1,380);
+  label(t,16,112,(const char*[]){"Flat","Bass Boost","Rock","Pop","Jazz","Custom"}[currentPreset()],GREEN,1,380);
+  label(t,16,148,"L / R   Preset",WHITE,0,380);
   for(int i=0;i<3;i++){
    char line[48];snprintf(line,sizeof line,"%s     %+d dB",tr((const char*[]){"Bassi","Medi","Alti"}[i]),3*(bands[i]-2));
    box(b,6,9+i*52,46,46,"-",false);box(b,56,9+i*52,208,46,line,i==focus);box(b,268,9+i*52,46,46,"+",false);
   }
-  box(b,6,170,308,36,"A   Reset",false);
+  box(b,6,170,148,36,"A   Reset",false);box(b,160,170,154,36,"R   Preset",true);
  }else if(panel==CHOOSE){
   label(t,16,110,"Scegli playlist",GREEN,1,390);
   label(b,12,12,"L / R    Pagine",GRAY,0,310);
@@ -161,7 +182,7 @@ static void extraDraw(void){
   label(t,16,143,cfg?"Le opzioni sono salvate sulla SD":edit?"Solo playlist personali":"SELECT   Chiudi menu",GRAY,0,391);
   label(t,16,188,message,GREEN,0,390);
   int pitch=panel==MANAGE?39:33;
-  for(int i=0;i<(cfg?12:edit?6:12);i++){
+  for(int i=0;i<(cfg?12:edit?8:12);i++){
    char str[48];snprintf(str,sizeof str,"%s%s",tr(cfg?settings[i]:edit?manage[i]:actions[i]),cfg&&i<6?(options[i]?" ON":" OFF"):"");
    if(cfg&&i==8)snprintf(str,sizeof str,"%s %s",tr("Tema"),(const char*[]){"Mint","Ocean","Iris","Amber","RGB"}[theme]);
    if(cfg&&i==10)snprintf(str,sizeof str,"%s %s",tr("Notte"),autoNight?"AUTO":"OFF");
@@ -169,7 +190,7 @@ static void extraDraw(void){
    box(b,5+(i%2)*157,9+(i/2)*pitch,152,pitch-4,str,i==focus);
   }
  }
- if(panel==TOOLS||panel==EQ||panel==CHOOSE||panel==CONFIG||panel==MANAGE)label(b,14,214,panel==CONFIG?"B   Indietro          R   Extra":"B   Indietro",GRAY,0,305);
+ if(panel==TOOLS||panel==EQ||panel==CHOOSE||panel==CONFIG||panel==MANAGE)label(b,14,214,panel==CONFIG?"B   Esci       L   Home       R   Extra":"B   Indietro",GRAY,0,305);
  flushUI();
 }
 static void editTrack(int id){
@@ -216,7 +237,20 @@ static void playlistAction(int action){
 static void extraInput(u32 k){
  touchPosition p={0};if(k&KEY_TOUCH)hidTouchRead(&p);
  int x=p.px,y=p.py;bool tap=k&KEY_TOUCH;
- if(panel==CONFIG&&((k&KEY_R)||(tap&&y>=208&&x>=150))){panel=MORE_OPTIONS;focus=0;return;}
+ if(panel==ARRANGE){
+  if((k&(KEY_B|KEY_SELECT))||(tap&&y>=208)){panel=CONFIG;focus=0;return;}
+  if(k&KEY_UP)focus=(focus+5)%6;
+  else if(k&KEY_DOWN)focus=(focus+1)%6;
+  else if(tap&&y>=6&&y<204)focus=(y-6)/33;
+  else if(k&KEY_X){for(int i=0;i<6;i++)order[i]=i;writeOptions();}
+  else if(k&(KEY_LEFT|KEY_RIGHT)){
+   int j=(focus+(k&KEY_LEFT?5:1))%6;
+   u8 tmp=order[j];order[j]=order[focus];order[focus]=tmp;focus=j;writeOptions();
+  }
+  return;
+ }
+ if(panel==CONFIG&&((k&KEY_L)||(tap&&y>=208&&x>=85&&x<195))){panel=ARRANGE;focus=0;return;}
+ if(panel==CONFIG&&((k&KEY_R)||(tap&&y>=208&&x>=195))){panel=MORE_OPTIONS;focus=0;return;}
  if(panel==MORE_OPTIONS){
   if((k&(KEY_B|KEY_L|KEY_SELECT))||(tap&&y>=208)){panel=CONFIG;focus=0;return;}
   if(k&KEY_UP){focus=(focus+6)%7;return;}
@@ -246,7 +280,7 @@ static void extraInput(u32 k){
  }
  if(panel==NEWS){
   if((k&(KEY_A|KEY_B))||(tap&&y>=181)){
-   FILE *f=fopen(SEEN,"wb");if(f){fwrite("1.3.0",1,5,f);fclose(f);}
+   FILE *f=fopen(SEEN,"wb");if(f){fwrite("1.4.0",1,5,f);fclose(f);}
    panel=BASIC;focus=0;
   }
   return;
@@ -278,6 +312,7 @@ static void extraInput(u32 k){
   return;
  }
  if(panel==LOCAL){
+  if(k&KEY_R){visual=!visual;return;}
   if(k&KEY_Y){changeTimer(true);return;}
   if(k&KEY_X){fromMusic=true;focus=0;panel=EQ;return;}
   if(!fileCount)return;
@@ -312,6 +347,11 @@ static void extraInput(u32 k){
   return;
  }
  if(panel==EQ){
+  if((k&(KEY_L|KEY_R))||(tap&&y>=170&&x>=160)){
+   int preset=currentPreset();
+   preset=preset==5?0:(preset+(k&KEY_L?4:1))%5;
+   memcpy(bands,presets[preset],3);resetEQ();writeOptions();return;
+  }
   if(k&KEY_UP)focus=(focus+2)%3;
   else if(k&KEY_DOWN)focus=(focus+1)%3;
   else{
@@ -323,7 +363,7 @@ static void extraInput(u32 k){
   }
   return;
  }
- int count=panel==CONFIG?12:panel==MANAGE?6:12,pitch=panel==MANAGE?39:33;
+ int count=panel==CONFIG?12:panel==MANAGE?8:12,pitch=panel==MANAGE?39:33;
  if(k&KEY_UP)focus=(focus+count-2)%count;
  else if(k&KEY_DOWN)focus=(focus+2)%count;
  else if(k&KEY_LEFT)focus=(focus+count-1)%count;
@@ -335,7 +375,11 @@ static void extraInput(u32 k){
   panel=BASIC;
   if(focus==4)pinSelected();
   else if(focus==5)openPins();
-  else playlistAction(focus);
+  else if(focus==6||focus==7){
+   const char *id=view==TRACKS?playlist:((view==PLAYLISTS||view==MIXES||view==PINS)&&itemCount)?cards[indexOnPage].id:"";
+   if(!*id)strcpy(message,"Seleziona una playlist");
+   else remoteControl(focus==6?"ordered":"random",id);
+  }else playlistAction(focus);
   return;
  }
  if(panel==CONFIG){

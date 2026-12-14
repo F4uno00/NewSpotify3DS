@@ -15,6 +15,16 @@ static s16 *samples;
 static unsigned long long firstSample[RING],decoded;
 static bool mpActive,mpPaused,mpEnd;
 static u32 mpTime,mpLength;
+static unsigned char peaks[RING][32],levels[32];
+static void measureAudio(const s16 *pcmData,unsigned frames,unsigned channels,unsigned slot){
+ memset(peaks[slot],0,32);
+ for(unsigned i=0;i<frames;i++){
+  int v=abs((int)pcmData[i*channels]);
+  if(channels==2){int r=abs((int)pcmData[i*channels+1]);if(r>v)v=r;}
+  unsigned bar=i*32/frames;
+  if(v/256>peaks[slot][bar])peaks[slot][bar]=v/256;
+ }
+}
 static int byName(const void *a,const void *b){return strcasecmp(a,b);}
 static void scanMusic(void){
  fileCount=cursor=0;mpStatus[0]=0;
@@ -37,7 +47,7 @@ static void mpStop(void){
  }
  mpActive=mpPaused=mpEnd=false;
  currentFile=-1;mpTime=mpLength=0;lineCount=0;
- memset(buffers,0,sizeof buffers);
+ memset(buffers,0,sizeof buffers);memset(levels,0,sizeof levels);
 }
 #ifdef NS_DEVICE
 static void localLyrics(const char *audioPath,const char *path){
@@ -77,7 +87,7 @@ static void mpPlay(int id){
   mpLength=decoder.totalPCMFrameCount*1000ULL/decoder.sampleRate;
  char words[300];strcpy(words,path);strcpy(words+strlen(words)-3,"lrc");readLrc(words);
 #ifdef NS_DEVICE
- if(fetchLrc&&options[1]&&!lineCount)localLyrics(path,words);
+ if(!offline&&fetchLrc&&options[1]&&!lineCount)localLyrics(path,words);
 #endif
  resetEQ();decoded=producer=0;currentFile=id;mpActive=true;mpStatus[0]=0;
 }
@@ -86,6 +96,7 @@ static void mpPump(void){
  for(int j=0;j<RING;j++)if(buffers[j].status==NDSP_WBUF_PLAYING){
   unsigned long long pos=firstSample[j]+ndspChnGetSamplePos(1);
   mpTime=pos*1000/decoder.sampleRate;
+  for(int i=0;i<32;i++)levels[i]=(3*levels[i]+peaks[j][i])/4;
  }
  for(int j=0;j<RING&&!mpEnd;j++){
   ndspWaveBuf *buf=&buffers[producer];
@@ -94,6 +105,7 @@ static void mpPump(void){
   u32 frames=drmp3_read_pcm_frames_s16(&decoder,CHUNK,dst);
   if(!frames){mpEnd=true;break;}
   equalize(dst,frames,decoder.channels,decoder.sampleRate);
+  measureAudio(dst,frames,decoder.channels,producer);
   DSP_FlushDataCache(dst,frames*decoder.channels*sizeof(s16));
   *buf=(ndspWaveBuf){.data_vaddr=dst,.nsamples=frames};
   firstSample[producer]=decoded;decoded+=frames;

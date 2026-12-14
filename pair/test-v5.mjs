@@ -5,10 +5,10 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 const dir=mkdtempSync(join(tmpdir(),'ns7-'));
 const id='A'.repeat(22),track={type:'track',id,name:'Sample'};
-const changes=[];
+const changes=[],payloads=[];
 const lib=library(dir,async(url,o)=>{
  const path=url.split('/v1/')[1];
- if(o.method!=='GET'){changes.push([o.method,path]);return new Response(null,{status:204})}
+ if(o.method!=='GET'){changes.push([o.method,path]);payloads.push(o.body?JSON.parse(o.body):null);return new Response(null,{status:204})}
  if(path==='me/player/queue')return Response.json({queue:Array(5).fill(track)});
  assert.equal(path,'me/player/recently-played?limit=50');
  return Response.json({items:[{track}]});
@@ -27,5 +27,12 @@ for(const cmd of ['save','unsave','enqueue'])await run(cmd,id);
 const uri='spotify%3Atrack%3A'+id;
 assert.deepEqual(changes,[['PUT','me/library?uris='+uri],['DELETE','me/library?uris='+uri],['POST','me/player/queue?uri='+uri]]);
 await assert.rejects(run('save','bad'),{status:400});
+await assert.rejects(run('random','bad'),{status:400});
+await assert.rejects(run('resumeon','bad device'),{status:400});
+await run('ordered',id);await run('random',id);await run('resumeon','speaker');
+assert.deepEqual(changes.slice(-5).map(x=>x[1]),['me/player/shuffle?state=false','me/player/play','me/player/shuffle?state=true','me/player/play','me/player']);
+assert.deepEqual(payloads.at(-4),{context_uri:'spotify:playlist:'+id,offset:{position:0}});
+assert.deepEqual(payloads.at(-2),{context_uri:'spotify:playlist:'+id});
+assert.deepEqual(payloads.at(-1),{device_ids:['speaker'],play:true});
 await run('logout');rmdirSync(dir);
 console.log('Queue, library changes, consent upgrade and legacy session OK');

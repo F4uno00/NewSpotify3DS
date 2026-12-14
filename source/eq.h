@@ -3,6 +3,11 @@
 #include <string.h>
 // Two one-pole crossovers per channel. Flat bypass is bit-exact.
 static unsigned char bands[3]={2,2,2};
+static const unsigned char presets[][3]={{2,2,2},{4,2,1},{3,1,3},{2,3,3},{3,3,2}};
+static int currentPreset(void){
+ for(int i=0;i<5;i++)if(!memcmp(bands,presets[i],3))return i;
+ return 5;
+}
 static int lowPass[2],midPass[2];
 static void resetEQ(void){
  memset(lowPass,0,sizeof lowPass);memset(midPass,0,sizeof midPass);

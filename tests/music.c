@@ -24,6 +24,10 @@ static void ndspChnWaveBufAdd(int id,ndspWaveBuf *buf){
 }
 #include "../source/mp3.h"
 int main(void){
+ for(int i=0;i<5;i++){memcpy(bands,presets[i],3);assert(currentPreset()==i);}
+ memset(bands,2,3);
+ s16 peakTest[]={0,-32768,16384,0};measureAudio(peakTest,2,2,0);
+ assert(peaks[0][0]==128&&peaks[0][16]==64);
  int16_t probe[]={24000,-24000};
  equalize(probe,1,2,44100);assert(probe[0]==24000&&probe[1]==-24000);
  memset(bands,4,3);equalize(probe,1,2,44100);
